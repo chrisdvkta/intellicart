@@ -6,8 +6,12 @@ export class CatalogService {
 
   private client = createClient(this.token);
 
-  async listProducts() {
-    return this.client.get<Product[]>("/products");
+  async listProducts(search?: string, categoryId?: number) {
+    const params = new URLSearchParams();
+    if (search) params.set("search", search);
+    if (categoryId) params.set("category_id", String(categoryId));
+    const query = params.toString();
+    return this.client.get<Product[]>(`/products${query ? `?${query}` : ""}`);
   }
 
   async getProduct(id: number) {
@@ -17,8 +21,9 @@ export class CatalogService {
   async listCategories() {
     const data = await this.client.get<Category[] | { categories: Category[] }>("/categories");
     if (Array.isArray(data)) return data;
-    if (data && "categories" in data && Array.isArray((data as any).categories)) {
-      return (data as any).categories as Category[];
+    if (data && "categories" in data) {
+      const categories = data.categories;
+      if (Array.isArray(categories)) return categories;
     }
     return [];
   }
