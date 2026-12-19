@@ -2,7 +2,6 @@
 
 IntelliCart is a full-stack e-commerce storefront for customers and administrators. It includes catalog browsing, inventory management, per-user carts, checkout, order tracking, Stripe payments, and content-based product recommendations.
 
-**Screenshot placeholder:** Add a storefront screenshot or GIF to `docs/intellicart-preview.png`.
 
 ## Features
 
