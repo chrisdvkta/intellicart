@@ -62,19 +62,13 @@ class AuthService:
             return access_token, tokens.get("refresh_token", "")
 
     async def manual_register(
-        self, email: str, password: str, name: str, role: str, session: AsyncSession
+        self, email: str, password: str, name: str, session: AsyncSession
     ):
         if await self.get_user_by_email(email, session):
             raise ValueError("User already exists")
 
-        print(role)
-        print(password)
-        userRole = False
-        if role == "ADMIN":
-            userRole = True
-
         user = User(
-            email=email, password=generate_hash(password), name=name, admin=userRole
+            email=email, password=generate_hash(password), name=name, admin=False
         )
         session.add(user)
         await session.commit()

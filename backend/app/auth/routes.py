@@ -4,6 +4,7 @@ from app.auth.service import AuthService
 from app.config import Config
 from app.db.main import sessionInstance
 from app.auth.dependencies import current_user_data
+from app.auth.schemas import LoginRequest, RegisterRequest
 
 auth_router = APIRouter()
 auth_service = AuthService()
@@ -33,10 +34,10 @@ async def auth_via_google(code: str, session: sessionInstance):
 
 
 @auth_router.post("/register")
-async def register(body: dict, session: sessionInstance):
+async def register(body: RegisterRequest, session: sessionInstance):
     try:
         await auth_service.manual_register(
-            body["email"], body["password"], body["name"], body["role"], session
+            str(body.email), body.password, body.name, session
         )
         return {"message": "Registered successfully"}
     except ValueError as e:
@@ -44,8 +45,8 @@ async def register(body: dict, session: sessionInstance):
 
 
 @auth_router.post("/login")
-async def login(body: dict, session: sessionInstance):
-    token = await auth_service.login(body["email"], body["password"], session)
+async def login(body: LoginRequest, session: sessionInstance):
+    token = await auth_service.login(str(body.email), body.password, session)
 
     if not token:
         return JSONResponse(status_code=401, content={"error": "Invalid credentials"})

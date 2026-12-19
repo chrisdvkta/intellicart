@@ -9,6 +9,7 @@ from app.models.product import Product, ProductCreate
 
 class ProductService:
     async def add_product(self, data: ProductCreate, session: AsyncSession):
+        category = None
         if data.category_id:
             category_statement = Select(Category).where(Category.id == data.category_id)
             result = await session.execute(category_statement)
@@ -37,8 +38,20 @@ class ProductService:
 
         return new_product
 
-    async def fetch_all_products(self, session: AsyncSession):
+    async def fetch_all_products(
+        self,
+        session: AsyncSession,
+        search: str | None = None,
+        category_id: int | None = None,
+    ):
         statement = Select(Product)
+        if search:
+            pattern = f"%{search.strip()}%"
+            statement = statement.where(
+                (Product.name.ilike(pattern)) | (Product.description.ilike(pattern))
+            )
+        if category_id is not None:
+            statement = statement.where(Product.category_id == category_id)
         result = await session.execute(statement)
         return result.scalars().all()
 
