@@ -42,13 +42,11 @@ export class FetchHttpClient implements HttpClient {
     body?: unknown,
     init?: RequestInit
   ): Promise<T> {
-    const headers: HeadersInit = {
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    };
+    const headers = new Headers(init?.headers);
+    headers.set("Content-Type", "application/json");
 
     if (this.token) {
-      headers.Authorization = `Bearer ${this.token}`;
+      headers.set("Authorization", `Bearer ${this.token}`);
     }
 
     const res = await fetch(`${this.baseUrl}${path}`, {

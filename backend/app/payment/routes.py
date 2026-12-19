@@ -111,7 +111,7 @@ async def refund_payment(
 ):
     """Refund a payment (Admin only)"""
 
-    if user.get("role") != "admin":
+    if not getattr(user, "admin", False):
         raise HTTPException(status_code=403, detail="Admin access required")
 
     payment = await payment_service.refund_payment(

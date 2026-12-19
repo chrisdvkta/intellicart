@@ -46,8 +46,9 @@ export default function CartItemCard({ line }: Props) {
         </div>
         <div className="flex items-center gap-3 text-sm text-slate-600">
           <button
-            onClick={() => update(Math.max(1, line.quantity - 1))}
-            disabled={pending || line.quantity <= 1}
+            onClick={() => update(line.quantity - 1)}
+            disabled={pending}
+            aria-label="Decrease quantity"
             className="rounded-full border border-slate-200 px-3 py-1 hover:border-slate-400 disabled:opacity-50"
           >
             −
@@ -56,6 +57,7 @@ export default function CartItemCard({ line }: Props) {
           <button
             onClick={() => update(line.quantity + 1)}
             disabled={pending}
+            aria-label="Increase quantity"
             className="rounded-full border border-slate-200 px-3 py-1 hover:border-slate-400 disabled:opacity-50"
           >
             +
@@ -63,6 +65,7 @@ export default function CartItemCard({ line }: Props) {
           <button
             onClick={remove}
             disabled={pending}
+            aria-label={`Remove ${line.name} from cart`}
             className="ml-2 text-xs text-red-500 hover:text-red-400"
           >
             Remove

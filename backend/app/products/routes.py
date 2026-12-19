@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Optional
 from fastapi import APIRouter, Body, Depends, HTTPException, status
 
 from app.models.product import ProductCreate
@@ -7,23 +7,31 @@ from app.db.main import sessionInstance
 from app.utils import get_current_token
 from app.auth.dependencies import get_current_user
 from app.models.user import User
+from app.auth.dependencies import get_current_user
 
 product_router = APIRouter()
 product_service = ProductService()
 
 
 @product_router.get("/products")
-async def fetch_products(session: sessionInstance):
-    return await product_service.fetch_all_products(session)
+async def fetch_products(
+    session: sessionInstance,
+    search: Optional[str] = None,
+    category_id: Optional[int] = None,
+):
+    return await product_service.fetch_all_products(
+        session, search=search, category_id=category_id
+    )
 
 
 @product_router.post("/products")
 async def post_products(
     product: Annotated[ProductCreate, Body()],
     session: sessionInstance,
-    token: Annotated[str, Depends(get_current_token)],
+    user: User = Depends(get_current_user),
 ):
-    print("Received Token : ", token)
+    if not user.admin:
+        raise HTTPException(status_code=403, detail="Admin access required")
     return await product_service.add_product(product, session)
 
 
@@ -36,9 +44,11 @@ async def fetch_product(product_id: int, session: sessionInstance):
 async def update_product(
     product_id: int,
     product: Annotated[ProductCreate, Body()],
-    token: Annotated[str, Depends(get_current_token)],
     session: sessionInstance,
+    user: User = Depends(get_current_user),
 ):
+    if not user.admin:
+        raise HTTPException(status_code=403, detail="Admin access required")
     return await product_service.update_product(product_id, product, session)
 
 

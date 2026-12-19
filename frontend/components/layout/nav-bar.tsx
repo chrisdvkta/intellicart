@@ -21,7 +21,7 @@ export default async function NavBar() {
           </div>
         </Link>
 
-        <nav className="flex items-center gap-6 text-sm text-slate-700">
+        <nav aria-label="Primary" className="hidden items-center gap-6 text-sm text-slate-700 md:flex">
           <Link href="/#catalog" className="hover:text-slate-900 transition">
             Catalog
           </Link>

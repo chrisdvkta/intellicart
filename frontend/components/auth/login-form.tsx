@@ -24,8 +24,9 @@ export default function LoginForm({ redirectTo = "/" }: { redirectTo?: string })
   return (
     <form action={formAction} className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-xl">
       <div className="space-y-1">
-        <label className="text-sm text-slate-700">Email</label>
+        <label htmlFor="login-email" className="text-sm text-slate-700">Email</label>
         <input
+          id="login-email"
           name="email"
           type="email"
           required
@@ -34,8 +35,9 @@ export default function LoginForm({ redirectTo = "/" }: { redirectTo?: string })
         />
       </div>
       <div className="space-y-1">
-        <label className="text-sm text-slate-700">Password</label>
+        <label htmlFor="login-password" className="text-sm text-slate-700">Password</label>
         <input
+          id="login-password"
           name="password"
           type="password"
           required

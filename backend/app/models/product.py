@@ -22,10 +22,10 @@ class Product(SQLModel, table=True):
 
 
 class ProductCreate(SQLModel):
-    name: str
-    description: str
-    price: float
-    stock_quantity: int
+    name: str = Field(min_length=1, max_length=200)
+    description: str = Field(min_length=1)
+    price: float = Field(gt=0)
+    stock_quantity: int = Field(ge=0)
     category_id: Optional[int] = None
     image_url: str
     is_active: bool

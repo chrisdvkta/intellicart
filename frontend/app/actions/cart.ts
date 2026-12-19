@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { cartService } from "@/services/cart-service";
 import { getSessionToken } from "@/lib/session";
 
-const ensureToken = () => {
-  const token = getSessionToken();
+const ensureToken = async () => {
+  const token = await getSessionToken();
   if (!token) {
     throw new Error("You need to be logged in to manage your cart.");
   }

@@ -15,7 +15,7 @@ class Category(SQLModel, table=True):
 
 
 class CategoryCreate(SQLModel):
-    name: str
-    description: str
+    name: str = Field(min_length=1, max_length=100)
+    description: str = Field(min_length=1)
     image_url: Optional[str] = None
     is_active: bool = Field(default=True)

@@ -6,6 +6,7 @@ import { orderService } from "@/services/order-service";
 import { getSessionToken, getSessionUser } from "@/lib/session";
 import type { ActionResult } from "./auth";
 import type { ProductInput } from "@/lib/types";
+import type { OrderStatus } from "@/lib/types";
 
 const requireAdmin = async () => {
   const [token, user] = await Promise.all([getSessionToken(), getSessionUser()]);
@@ -147,7 +148,18 @@ export async function updateOrderStatusAction(_: ActionResult, formData: FormDat
     const newStatus = formData.get("new_status")?.toString();
     if (!orderId || !newStatus) return { error: "Order ID and status required" };
 
-    await orderService(token).updateStatus(orderId, newStatus as any);
+    const allowedStatuses: OrderStatus[] = [
+      "pending",
+      "confirmed",
+      "processing",
+      "shipped",
+      "delivered",
+      "cancelled",
+    ];
+    if (!allowedStatuses.includes(newStatus as OrderStatus)) {
+      return { error: "Invalid order status" };
+    }
+    await orderService(token).updateStatus(orderId, newStatus as OrderStatus);
     revalidatePath("/admin/orders");
     return { success: "Order status updated" };
   } catch (error) {
