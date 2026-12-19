@@ -51,3 +51,4 @@ Severity definitions: **critical** = security/data-loss risk; **high** = core fl
 | EH-05 | Medium | Low | Duplicate Passlib dependency and placeholder `description` metadata are present in backend packaging. |
 | EH-06 | Medium | Low | Frontend uses `as any` for order status and `as any`/casts in category response handling. |
 | EH-07 | Low | Low | Backend and frontend READMEs are framework boilerplate or incomplete, not repository onboarding. |
+| EH-08 | High | Medium | Frontend is pinned to Next.js 15.3.3, which npm identified as containing a known security vulnerability. The upgrade to a patched 15.x release remains unresolved pending an approved dependency change. |

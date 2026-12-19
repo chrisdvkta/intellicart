@@ -28,6 +28,6 @@ IntelliCart is a full-stack e-commerce storefront for customers and store admini
 
 ## Known boundaries
 - The recommendations implementation is content similarity, not collaborative or adaptive ML.
-- Search/filtering is limited to unfiltered catalog reads until the planned catalog query improvements are complete.
+- Product search and category filtering are implemented in the catalog API and storefront.
 - Google OAuth and Stripe require external credentials.
 - No profile-management or wishlist feature is implemented despite profile/wishlist references in the original scope.
