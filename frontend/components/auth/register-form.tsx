@@ -25,8 +25,9 @@ export default function RegisterForm() {
     <form action={formAction} className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-xl">
       <div className="grid gap-3 md:grid-cols-2">
         <div className="space-y-1">
-          <label className="text-sm text-slate-700">Name</label>
+          <label htmlFor="register-name" className="text-sm text-slate-700">Name</label>
           <input
+            id="register-name"
             name="name"
             required
             className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none ring-emerald-300/30 focus:border-emerald-400/60 focus:ring-2"
@@ -34,8 +35,9 @@ export default function RegisterForm() {
           />
         </div>
         <div className="space-y-1">
-          <label className="text-sm text-slate-700">Email</label>
+          <label htmlFor="register-email" className="text-sm text-slate-700">Email</label>
           <input
+            id="register-email"
             name="email"
             type="email"
             required
@@ -45,8 +47,9 @@ export default function RegisterForm() {
         </div>
       </div>
       <div className="space-y-1">
-        <label className="text-sm text-slate-700">Password</label>
+        <label htmlFor="register-password" className="text-sm text-slate-700">Password</label>
         <input
+          id="register-password"
           name="password"
           type="password"
           required

@@ -100,8 +100,9 @@ function CheckoutFormContents({ stripeConfigured }: { stripeConfigured: boolean 
       </div>
 
       <div className="space-y-2">
-        <label className="text-sm text-slate-700">Shipping address</label>
+        <label htmlFor="shipping-address" className="text-sm text-slate-700">Shipping address</label>
         <textarea
+          id="shipping-address"
           name="shipping_address"
           required
           className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none ring-emerald-300/30 focus:border-emerald-400/60 focus:ring-2"
@@ -110,8 +111,9 @@ function CheckoutFormContents({ stripeConfigured }: { stripeConfigured: boolean 
       </div>
 
       <div className="space-y-2">
-        <label className="text-sm text-slate-700">Payment method</label>
+        <label htmlFor="payment-method" className="text-sm text-slate-700">Payment method</label>
         <select
+          id="payment-method"
           name="payment_method"
           value={paymentMethod}
           onChange={(event) => setPaymentMethod(event.target.value as PaymentMethod)}
