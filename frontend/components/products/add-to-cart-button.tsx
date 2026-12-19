@@ -7,9 +7,10 @@ import { useToast } from "@/components/ui/toast-provider";
 interface Props {
   productId: number;
   compact?: boolean;
+  available?: boolean;
 }
 
-export default function AddToCartButton({ productId, compact }: Props) {
+export default function AddToCartButton({ productId, compact, available = true }: Props) {
   const [pending, startTransition] = useTransition();
   const { push } = useToast();
 
@@ -29,14 +30,14 @@ export default function AddToCartButton({ productId, compact }: Props) {
     <div className="flex items-center gap-2">
       <button
         onClick={handleAdd}
-        disabled={pending}
+        disabled={pending || !available}
         className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
           compact
             ? "bg-emerald-400 text-slate-900 hover:-translate-y-0.5"
             : "bg-white text-slate-900 hover:-translate-y-0.5 hover:shadow-lg"
         } disabled:cursor-not-allowed disabled:opacity-60`}
       >
-        {pending ? "Adding..." : "Add to cart"}
+        {pending ? "Adding..." : available ? "Add to cart" : "Out of stock"}
       </button>
     </div>
   );
