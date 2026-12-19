@@ -1,4 +1,4 @@
-This project, IntelliCart: AI-Powered E-commerce Platform with Personalized Product Recommendations, focuses on designing and developing a modern full-stack e-commerce system. The system will replicate a real-world online shopping platform with essential functionalities such as user authentication, product catalog management, shopping cart, and order processing, while integrating an AI-based recommendation engine for personalized user experiences.
+This is the FastAPI backend for IntelliCart, a full-stack e-commerce platform with personalized product recommendations.
 E-commerce platforms are ideal for demonstrating a combination of traditional web development practices (frontend, backend, database design, and API integration) and advanced AI capabilities (personalized recommendations). This project was chosen because:
 • Personalized shopping experiences significantly increase customer engagement and sales, with real-world businesses reporting a 10–30% boost in revenue through recommendation systems.
 • The system reflects the complexity of real-world applications while maintaining scalability and modularity for long-term usability.
