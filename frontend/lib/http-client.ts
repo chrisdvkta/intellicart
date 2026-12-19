@@ -10,6 +10,17 @@ export interface HttpClient {
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
+export class HttpError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    options?: ErrorOptions
+  ) {
+    super(message, options);
+    this.name = "HttpError";
+  }
+}
+
 export class FetchHttpClient implements HttpClient {
   constructor(
     private readonly baseUrl: string = API_BASE_URL,
@@ -49,17 +60,29 @@ export class FetchHttpClient implements HttpClient {
       headers.set("Authorization", `Bearer ${this.token}`);
     }
 
-    const res = await fetch(`${this.baseUrl}${path}`, {
-      method,
-      body: body ? JSON.stringify(body) : undefined,
-      headers,
-      cache: "no-store",
-      ...init,
-    });
+    let res: Response;
+    try {
+      res = await fetch(`${this.baseUrl}${path}`, {
+        method,
+        body: body ? JSON.stringify(body) : undefined,
+        headers,
+        cache: "no-store",
+        ...init,
+      });
+    } catch (error) {
+      if (error instanceof TypeError) {
+        throw new HttpError(
+          "Unable to reach the store. Check your connection and try again.",
+          0,
+          { cause: error }
+        );
+      }
+      throw error;
+    }
 
     if (!res.ok) {
       const message = await this.safeParseError(res);
-      throw new Error(message);
+      throw new HttpError(message, res.status);
     }
 
     if (res.status === 204) {

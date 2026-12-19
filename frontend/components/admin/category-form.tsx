@@ -7,7 +7,7 @@ import { useToast } from "@/components/ui/toast-provider";
 const initialState = { error: "", success: "" };
 
 export default function CategoryForm() {
-  const [state, formAction] = useActionState(createCategoryAction, initialState);
+  const [state, formAction, isPending] = useActionState(createCategoryAction, initialState);
   const { push } = useToast();
 
   useEffect(() => {
@@ -29,8 +29,9 @@ export default function CategoryForm() {
         )}
       </div>
       <div className="space-y-1">
-        <label className="text-sm text-slate-700">Name</label>
+        <label htmlFor="category-name" className="text-sm text-slate-700">Name</label>
         <input
+          id="category-name"
           name="name"
           required
           className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none ring-emerald-300/30 focus:border-emerald-400/60 focus:ring-2"
@@ -38,8 +39,9 @@ export default function CategoryForm() {
         />
       </div>
       <div className="space-y-1">
-        <label className="text-sm text-slate-700">Description</label>
+        <label htmlFor="category-description" className="text-sm text-slate-700">Description</label>
         <textarea
+          id="category-description"
           name="description"
           required
           className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none ring-emerald-300/30 focus:border-emerald-400/60 focus:ring-2"
@@ -47,8 +49,9 @@ export default function CategoryForm() {
         />
       </div>
       <div className="space-y-1">
-        <label className="text-sm text-slate-700">Image URL</label>
+        <label htmlFor="category-image-url" className="text-sm text-slate-700">Image URL</label>
         <input
+          id="category-image-url"
           name="image_url"
           className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none ring-emerald-300/30 focus:border-emerald-400/60 focus:ring-2"
           placeholder="https://..."
@@ -58,8 +61,8 @@ export default function CategoryForm() {
         <input type="checkbox" name="is_active" defaultChecked className="h-4 w-4 rounded border-white/30 bg-transparent" />
         Active
       </label>
-      <button className="w-full rounded-full bg-slate-900 px-4 py-3 font-semibold text-white transition hover:-translate-y-0.5 hover:shadow-lg">
-        Create
+      <button disabled={isPending} className="min-h-11 w-full rounded-full bg-slate-900 px-4 py-3 font-semibold text-white transition hover:shadow-lg disabled:cursor-wait disabled:opacity-60">
+        {isPending ? "Creating..." : "Create"}
       </button>
       {state.error && <p className="text-sm text-red-500">{state.error}</p>}
     </form>

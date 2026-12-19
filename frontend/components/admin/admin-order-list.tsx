@@ -16,26 +16,41 @@ export default function AdminOrderList({ orders }: Props) {
   const [_, startTransition] = useTransition();
   const { push } = useToast();
 
-  const handleUpdate = (orderId: number, status: OrderStatus) => {
+  const handleUpdate = (
+    orderId: number,
+    status: OrderStatus,
+    select: HTMLSelectElement
+  ) => {
     startTransition(async () => {
       setPendingId(orderId);
-      const formData = new FormData();
-      formData.set("order_id", String(orderId));
-      formData.set("new_status", status);
-      const res = await updateOrderStatusAction({}, formData);
-      if (res?.error) {
-        push(res.error, "error");
-      } else {
-        push(`Order #${orderId} → ${status}`, "success");
+      const currentStatus = orders.find((order) => order.id === orderId)?.status;
+      try {
+        const formData = new FormData();
+        formData.set("order_id", String(orderId));
+        formData.set("new_status", status);
+        const res = await updateOrderStatusAction({}, formData);
+        if (res?.error) {
+          push(res.error, "error");
+          if (currentStatus) select.value = currentStatus;
+        } else {
+          push(`Order #${orderId} → ${status}`, "success");
+        }
+      } catch (error) {
+        push(
+          error instanceof Error ? error.message : "Unable to update this order.",
+          "error"
+        );
+        if (currentStatus) select.value = currentStatus;
+      } finally {
+        setPendingId(null);
       }
-      setPendingId(null);
     });
   };
 
   if (!orders.length) {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-600 shadow">
-        No recent orders for this admin account. Use a customer Order ID to update status.
+        No orders yet. Orders will appear here after customers check out.
       </div>
     );
   }
@@ -66,10 +81,19 @@ export default function AdminOrderList({ orders }: Props) {
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <label className="text-xs text-slate-600">Set status</label>
+              <label htmlFor={`order-status-${order.id}`} className="text-xs text-slate-600">
+                Set status
+              </label>
               <select
+                id={`order-status-${order.id}`}
                 defaultValue={order.status}
-                onChange={(e) => handleUpdate(order.id, e.target.value as OrderStatus)}
+                onChange={(e) =>
+                  handleUpdate(
+                    order.id,
+                    e.target.value as OrderStatus,
+                    e.currentTarget
+                  )
+                }
                 className="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-800"
                 disabled={pendingId === order.id}
               >

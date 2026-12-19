@@ -16,19 +16,34 @@ export default function ProductEditCard({ product, categories }: Props) {
 
   const onSave = (formData: FormData) => {
     startTransition(async () => {
-      const res = await updateProductAction(formData);
-      if (res?.error) push(res.error, "error");
-      else push("Product updated", "success");
+      try {
+        const res = await updateProductAction(formData);
+        if (res?.error) push(res.error, "error");
+        else push("Product updated", "success");
+      } catch (error) {
+        push(
+          error instanceof Error ? error.message : "Unable to update this product.",
+          "error"
+        );
+      }
     });
   };
 
   const onDelete = () => {
+    if (!window.confirm(`Delete “${product.name}”? This cannot be undone.`)) return;
     startTransition(async () => {
-      const fd = new FormData();
-      fd.set("id", String(product.id));
-      const res = await deleteProductAction({}, fd);
-      if (res?.error) push(res.error, "error");
-      else push("Product deleted", "success");
+      try {
+        const fd = new FormData();
+        fd.set("id", String(product.id));
+        const res = await deleteProductAction({}, fd);
+        if (res?.error) push(res.error, "error");
+        else push("Product deleted", "success");
+      } catch (error) {
+        push(
+          error instanceof Error ? error.message : "Unable to delete this product.",
+          "error"
+        );
+      }
     });
   };
 
@@ -42,6 +57,7 @@ export default function ProductEditCard({ product, categories }: Props) {
         <input
           name="name"
           defaultValue={product.name}
+          aria-label={`Product ${product.id} name`}
           className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-sm font-semibold text-slate-900"
           required
         />
@@ -50,6 +66,7 @@ export default function ProductEditCard({ product, categories }: Props) {
       <textarea
         name="description"
         defaultValue={product.description}
+        aria-label={`Product ${product.id} description`}
         className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-slate-800"
         rows={2}
         required
@@ -60,6 +77,7 @@ export default function ProductEditCard({ product, categories }: Props) {
           <input
             name="price"
             type="number"
+            min="0"
             step="0.01"
             defaultValue={product.price}
             className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-slate-800"
@@ -98,6 +116,7 @@ export default function ProductEditCard({ product, categories }: Props) {
           Image URL
           <input
             name="image_url"
+            type="url"
             defaultValue={product.image_url}
             className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-slate-800"
             required

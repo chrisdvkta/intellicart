@@ -12,7 +12,7 @@ interface Props {
 }
 
 export default function ProductForm({ categories }: Props) {
-  const [state, formAction] = useActionState(createProductAction, initialState);
+  const [state, formAction, isPending] = useActionState(createProductAction, initialState);
   const { push } = useToast();
 
   useEffect(() => {
@@ -34,8 +34,9 @@ export default function ProductForm({ categories }: Props) {
         )}
       </div>
       <div className="space-y-1">
-        <label className="text-sm text-slate-700">Name</label>
+        <label htmlFor="product-name" className="text-sm text-slate-700">Name</label>
         <input
+          id="product-name"
           name="name"
           required
           className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none ring-emerald-300/30 focus:border-emerald-400/60 focus:ring-2"
@@ -43,8 +44,9 @@ export default function ProductForm({ categories }: Props) {
         />
       </div>
       <div className="space-y-1">
-        <label className="text-sm text-slate-700">Description</label>
+        <label htmlFor="product-description" className="text-sm text-slate-700">Description</label>
         <textarea
+          id="product-description"
           name="description"
           required
           className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none ring-emerald-300/30 focus:border-emerald-400/60 focus:ring-2"
@@ -53,10 +55,12 @@ export default function ProductForm({ categories }: Props) {
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1">
-          <label className="text-sm text-slate-700">Price</label>
+          <label htmlFor="product-price" className="text-sm text-slate-700">Price</label>
           <input
+            id="product-price"
             name="price"
             type="number"
+            min="0"
             step="0.01"
             required
             className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none ring-emerald-300/30 focus:border-emerald-400/60 focus:ring-2"
@@ -64,8 +68,9 @@ export default function ProductForm({ categories }: Props) {
           />
         </div>
         <div className="space-y-1">
-          <label className="text-sm text-slate-700">Stock</label>
+          <label htmlFor="product-stock" className="text-sm text-slate-700">Stock</label>
           <input
+            id="product-stock"
             name="stock_quantity"
             type="number"
             min="0"
@@ -77,8 +82,9 @@ export default function ProductForm({ categories }: Props) {
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1">
-          <label className="text-sm text-slate-700">Category</label>
+          <label htmlFor="product-category" className="text-sm text-slate-700">Category</label>
           <select
+            id="product-category"
             name="category_id"
             className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none ring-emerald-300/30 focus:border-emerald-400/60 focus:ring-2"
             defaultValue=""
@@ -92,9 +98,11 @@ export default function ProductForm({ categories }: Props) {
           </select>
         </div>
         <div className="space-y-1">
-          <label className="text-sm text-slate-700">Image URL</label>
+          <label htmlFor="product-image-url" className="text-sm text-slate-700">Image URL</label>
           <input
+            id="product-image-url"
             name="image_url"
+            type="url"
             required
             className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none ring-emerald-300/30 focus:border-emerald-400/60 focus:ring-2"
             placeholder="https://..."
@@ -105,8 +113,8 @@ export default function ProductForm({ categories }: Props) {
         <input type="checkbox" name="is_active" defaultChecked className="h-4 w-4 rounded border-white/30 bg-transparent" />
         Active
       </label>
-      <button className="w-full rounded-full bg-slate-900 px-4 py-3 font-semibold text-white transition hover:-translate-y-0.5 hover:shadow-lg">
-        Publish
+      <button disabled={isPending} className="min-h-11 w-full rounded-full bg-slate-900 px-4 py-3 font-semibold text-white transition hover:shadow-lg disabled:cursor-wait disabled:opacity-60">
+        {isPending ? "Publishing..." : "Publish"}
       </button>
       {state.error && <p className="text-sm text-red-500">{state.error}</p>}
     </form>

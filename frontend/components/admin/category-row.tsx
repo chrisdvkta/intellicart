@@ -15,19 +15,34 @@ export default function CategoryRow({ category }: Props) {
 
   const onSave = (formData: FormData) => {
     startTransition(async () => {
-      const result = await updateCategoryAction({}, formData);
-      if (result?.error) push(result.error, "error");
-      else push("Category updated", "success");
+      try {
+        const result = await updateCategoryAction({}, formData);
+        if (result?.error) push(result.error, "error");
+        else push("Category updated", "success");
+      } catch (error) {
+        push(
+          error instanceof Error ? error.message : "Unable to update this category.",
+          "error"
+        );
+      }
     });
   };
 
   const onDelete = () => {
+    if (!window.confirm(`Delete “${category.name}”? This cannot be undone.`)) return;
     startTransition(async () => {
-      const fd = new FormData();
-      fd.set("id", String(category.id));
-      const result = await deleteCategoryAction({}, fd);
-      if (result?.error) push(result.error, "error");
-      else push("Category deleted", "success");
+      try {
+        const fd = new FormData();
+        fd.set("id", String(category.id));
+        const result = await deleteCategoryAction({}, fd);
+        if (result?.error) push(result.error, "error");
+        else push("Category deleted", "success");
+      } catch (error) {
+        push(
+          error instanceof Error ? error.message : "Unable to delete this category.",
+          "error"
+        );
+      }
     });
   };
 
@@ -41,6 +56,7 @@ export default function CategoryRow({ category }: Props) {
         <input
           name="name"
           defaultValue={category.name}
+          aria-label={`Category ${category.id} name`}
           className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-sm font-semibold text-slate-900"
           required
         />
@@ -49,6 +65,7 @@ export default function CategoryRow({ category }: Props) {
       <textarea
         name="description"
         defaultValue={category.description}
+        aria-label={`Category ${category.id} description`}
         className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-slate-800"
         rows={2}
         required
