@@ -28,9 +28,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     <ToastContext.Provider value={value}>
       {children}
       <div
+        role="status"
         aria-live="polite"
         aria-label="Notifications"
-        className="fixed right-4 top-20 z-[9999] flex w-full max-w-sm flex-col gap-2"
+        className="fixed inset-x-4 top-36 z-[9999] flex w-auto max-w-sm flex-col gap-2 sm:left-auto sm:right-4 sm:top-20 sm:w-full"
       >
         {toasts.map((toast) => (
           <div

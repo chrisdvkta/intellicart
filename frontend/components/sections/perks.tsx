@@ -1,7 +1,7 @@
 const perks = [
-  { title: "Free shipping over $75", detail: "Automatic at checkout—no codes." },
-  { title: "Seamless returns", detail: "Print-free, drop-off friendly." },
-  { title: "Live inventory", detail: "If you can add it, it’s in stock." },
+  { title: "Clear product details", detail: "Review descriptions, pricing, and availability." },
+  { title: "Flexible checkout", detail: "Use cash on delivery or card when configured." },
+  { title: "Order tracking", detail: "Check status updates from your account." },
 ];
 
 export default function Perks() {
