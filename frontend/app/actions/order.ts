@@ -25,28 +25,39 @@ export async function checkoutAction(_: CheckoutResult, formData: FormData): Pro
   const shipping_address = formData.get("shipping_address")?.toString() ?? "";
   const payment_method = (formData.get("payment_method")?.toString() ??
     "cash_on_delivery") as PaymentMethod;
+  const existingOrderId = Number(formData.get("existing_order_id") ?? 0);
 
-  if (!shipping_address) {
+  if (!["cash_on_delivery", "card", "bank_transfer"].includes(payment_method)) {
+    return { error: "Unsupported payment method." };
+  }
+  if (!existingOrderId && !shipping_address) {
     return { error: "Shipping address is required" };
   }
+  if (existingOrderId && payment_method !== "card") {
+    return { error: "Only card payments can be retried." };
+  }
 
+  let orderId = existingOrderId || undefined;
   try {
     const cartApi = cartService(token);
     const orderApi = orderService(token);
     const paymentApi = paymentService(token);
 
-    const cart = await cartApi.getCart();
-    const order = await orderApi.createFromCart(cart.cart.id, {
-      shipping_address,
-      payment_method,
-    });
-    const payment = await paymentApi.createPayment(order.id, payment_method);
+    if (!orderId) {
+      const cart = await cartApi.getCart();
+      const order = await orderApi.createFromCart(cart.cart.id, {
+        shipping_address,
+        payment_method,
+      });
+      orderId = order.id;
+    }
+    const payment = await paymentApi.createPayment(orderId, payment_method);
 
     revalidatePath("/cart");
     revalidatePath("/orders");
 
     return {
-      orderId: order.id,
+      orderId,
       paymentId: payment.id,
       status: payment.status,
       paymentMethod: payment.payment_method,
@@ -54,6 +65,6 @@ export async function checkoutAction(_: CheckoutResult, formData: FormData): Pro
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Checkout failed";
-    return { error: message };
+    return { error: message, orderId, paymentMethod: payment_method };
   }
 }

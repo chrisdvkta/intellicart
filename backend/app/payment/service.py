@@ -1,4 +1,6 @@
+import logging
 from datetime import datetime
+from decimal import Decimal, ROUND_HALF_UP
 from typing import Optional
 from fastapi import HTTPException
 from sqlmodel import select
@@ -8,13 +10,17 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from app.models.order import Order, OrderStatus
 from app.models.payment import Payment, PaymentStatus, PaymentMethod
 
+logger = logging.getLogger(__name__)
+
 
 class PaymentService:
     def __init__(self, stripe_api_key: str):
-        """Initialize with Stripe API key from environment"""
         self.stripe_enabled = bool(stripe_api_key) and "YOUR_KEY_HERE" not in stripe_api_key
-        if self.stripe_enabled:
-            stripe.api_key = stripe_api_key
+        self.stripe_client = (
+            stripe.StripeClient(stripe_api_key, max_network_retries=2)
+            if self.stripe_enabled
+            else None
+        )
 
     async def create_payment_intent(
         self,
@@ -34,10 +40,10 @@ class PaymentService:
 
         if order.user_id != user_id:
             raise HTTPException(status_code=403, detail="Access denied")
-
-        if order.status != OrderStatus.PENDING:
+        if order.payment_method != payment_method.value:
             raise HTTPException(
-                status_code=400, detail="Can only create payment for pending orders"
+                status_code=409,
+                detail="Payment method does not match the order.",
             )
 
         statement = select(Payment).where(Payment.order_id == order_id)
@@ -45,11 +51,26 @@ class PaymentService:
         existing_payment = result.scalar_one_or_none()
 
         if existing_payment:
-            if existing_payment.status == PaymentStatus.SUCCEEDED:
+            if existing_payment.payment_method != payment_method:
                 raise HTTPException(
-                    status_code=400, detail="Payment already completed for this order"
+                    status_code=409,
+                    detail="A different payment method was already selected for this order",
                 )
+            if existing_payment.status in {
+                PaymentStatus.SUCCEEDED,
+                PaymentStatus.REFUNDED,
+            }:
+                raise HTTPException(
+                    status_code=409, detail="Payment is already complete or refunded"
+                )
+            if order.status == OrderStatus.CANCELLED:
+                raise HTTPException(status_code=409, detail="Order has been cancelled")
             return existing_payment
+
+        if order.status != OrderStatus.PENDING:
+            raise HTTPException(
+                status_code=400, detail="Can only create payment for pending orders"
+            )
 
         # cod
         if payment_method == PaymentMethod.CASH_ON_DELIVERY:
@@ -70,26 +91,33 @@ class PaymentService:
             return new_payment
 
         # stripe (requires a valid API key)
-        if payment_method != PaymentMethod.CASH_ON_DELIVERY and not self.stripe_enabled:
+        if not self.stripe_enabled or self.stripe_client is None:
             raise HTTPException(
-                status_code=400,
-                detail="Stripe is not configured. Set STRIPE_SECRET_KEY to enable card or bank_transfer payments.",
+                status_code=503, detail="Card payments are temporarily unavailable."
             )
-        # stripe
+
+        amount = Decimal(str(order.total_amount)).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
         try:
-            amount_cents = int(round(order.total_amount * 100))
-            payment_intent = stripe.PaymentIntent.create(
-                amount=amount_cents,
-                currency="usd",
-                metadata={"order_id": order_id, "user_id": user_id},
-                automatic_payment_methods={"enabled": True},
+            payment_intent = await self.stripe_client.v1.payment_intents.create_async(
+                {
+                    "amount": int(amount * 100),
+                    "currency": "usd",
+                    "metadata": {
+                        "order_id": str(order_id),
+                        "user_id": str(user_id),
+                    },
+                    "automatic_payment_methods": {"enabled": True},
+                },
+                options={"idempotency_key": f"order-{order_id}-payment"},
             )
 
             new_payment = Payment(
                 order_id=order_id,
                 stripe_payment_intent_id=payment_intent.id,
                 stripe_client_secret=payment_intent.client_secret,
-                amount=order.total_amount,
+                amount=float(amount),
                 currency="usd",
                 payment_method=payment_method,
                 status=PaymentStatus.PENDING,
@@ -100,13 +128,27 @@ class PaymentService:
 
             return new_payment
 
-        except stripe.StripeError as e:
-            raise HTTPException(status_code=400, detail=f"Stripe error: {str(e)}")
+        except stripe.StripeError as exc:
+            logger.warning(
+                "Stripe PaymentIntent creation failed for order %s (request_id=%s)",
+                order_id,
+                getattr(exc, "request_id", None),
+            )
+            raise HTTPException(
+                status_code=502, detail="Unable to initialize card payment."
+            ) from exc
 
     async def handle_payment_webhook(
-        self, payment_intent_id: str, status: str, session: AsyncSession
+        self,
+        payment_intent_id: str,
+        status: PaymentStatus,
+        amount_cents: int,
+        received_amount_cents: Optional[int],
+        currency: str,
+        order_id: Optional[str],
+        session: AsyncSession,
     ):
-        """Handle Stripe webhook events to update payment status"""
+        """Apply verified Stripe events without regressing terminal payment state."""
         statement = select(Payment).where(
             Payment.stripe_payment_intent_id == payment_intent_id
         )
@@ -116,8 +158,29 @@ class PaymentService:
         if not payment:
             raise HTTPException(status_code=404, detail="Payment not found")
 
-        # Update payment status based on Stripe event
-        if status == "succeeded":
+        expected_cents = int(
+            Decimal(str(payment.amount)).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
+            * 100
+        )
+        if (
+            amount_cents != expected_cents
+            or (
+                status == PaymentStatus.SUCCEEDED
+                and received_amount_cents != expected_cents
+            )
+            or currency.lower() != payment.currency.lower()
+            or order_id != str(payment.order_id)
+        ):
+            raise HTTPException(
+                status_code=400, detail="Payment event does not match the stored order"
+            )
+
+        if payment.status == PaymentStatus.REFUNDED:
+            return payment
+
+        if status == PaymentStatus.SUCCEEDED:
             payment.status = PaymentStatus.SUCCEEDED
 
             # Update order status
@@ -125,15 +188,19 @@ class PaymentService:
             result = await session.execute(statement)
             order = result.scalar_one_or_none()
 
-            if order:
+            if order and order.status == OrderStatus.PENDING:
                 order.status = OrderStatus.CONFIRMED
                 order.updated_at = datetime.now()
                 session.add(order)
 
-        elif status == "processing":
+        elif status == PaymentStatus.PROCESSING:
+            if payment.status == PaymentStatus.SUCCEEDED:
+                return payment
             payment.status = PaymentStatus.PROCESSING
 
-        elif status == "payment_failed":
+        elif status == PaymentStatus.FAILED:
+            if payment.status == PaymentStatus.SUCCEEDED:
+                return payment
             payment.status = PaymentStatus.FAILED
 
         payment.updated_at = datetime.now()
@@ -176,15 +243,24 @@ class PaymentService:
                 status_code=400, detail="Can only refund succeeded payments"
             )
         if payment.stripe_payment_intent_id:
-            if not self.stripe_enabled:
+            if not self.stripe_enabled or self.stripe_client is None:
                 raise HTTPException(
-                    status_code=400,
-                    detail="Stripe is not configured. Cannot issue a refund.",
+                    status_code=503, detail="Stripe refunds are temporarily unavailable."
                 )
             try:
-                stripe.Refund.create(payment_intent=payment.stripe_payment_intent_id)
-            except stripe.error.StripeError as e:
-                raise HTTPException(status_code=400, detail=f"Stripe error: {str(e)}")
+                await self.stripe_client.v1.refunds.create_async(
+                    {"payment_intent": payment.stripe_payment_intent_id},
+                    options={"idempotency_key": f"payment-{payment.id}-refund"},
+                )
+            except stripe.StripeError as exc:
+                logger.warning(
+                    "Stripe refund failed for payment %s (request_id=%s)",
+                    payment_id,
+                    getattr(exc, "request_id", None),
+                )
+                raise HTTPException(
+                    status_code=502, detail="Unable to process refund."
+                ) from exc
 
         # Update payment status
         payment.status = PaymentStatus.REFUNDED

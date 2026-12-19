@@ -93,7 +93,7 @@ requires-dist = [
     { name = "requests", specifier = ">=2.32.4" },
     { name = "scikit-learn", specifier = "==1.7.2" },
     { name = "sqlmodel", specifier = ">=0.0.24" },
-    { name = "stripe", specifier = ">=11.0.0" },
+    { name = "stripe", specifier = ">=13.0.1" },
 ]
 
 [package.metadata.requires-dev]
