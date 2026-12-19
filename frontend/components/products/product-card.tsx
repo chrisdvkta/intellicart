@@ -36,7 +36,11 @@ export default function ProductCard({ product }: Props) {
           <div className="text-xs text-slate-500">
             {product.stock_quantity > 0 ? `${product.stock_quantity} left` : "Sold out"}
           </div>
-          <AddToCartButton productId={product.id} compact />
+          <AddToCartButton
+            productId={product.id}
+            compact
+            available={product.is_active && product.stock_quantity > 0}
+          />
         </div>
       </div>
     </div>

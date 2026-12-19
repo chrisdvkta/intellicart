@@ -19,8 +19,13 @@ const fetchProduct = async (id: number) => {
   };
 };
 
-export default async function ProductDetailPage({ params }: { params: { id: string } }) {
-  const productId = Number(params.id);
+export default async function ProductDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const productId = Number(id);
   const { product, siblings, recommendations } = await fetchProduct(productId);
 
   if (!product) {
@@ -55,7 +60,10 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
               {product?.stock_quantity} in stock · {product?.is_active ? "active" : "inactive"}
             </span>
           </div>
-          <AddToCartButton productId={productId} />
+          <AddToCartButton
+            productId={productId}
+            available={product.is_active && product.stock_quantity > 0}
+          />
         </div>
       </div>
 
