@@ -39,8 +39,8 @@ class OrderItem(SQLModel, table=True):
 
 
 class OrderCreate(SQLModel):
-    shipping_address: str
-    payment_method: str
+    shipping_address: str = Field(min_length=5, max_length=500)
+    payment_method: str = Field(min_length=1, max_length=50)
 
 
 class OrderItemCreate(SQLModel):
