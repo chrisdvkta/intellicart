@@ -16,7 +16,7 @@ IntelliCart is a full-stack e-commerce storefront for customers and administrato
 
 ## Tech stack
 
-- **Frontend:** Next.js 15, React 19, Tailwind CSS, TypeScript
+- **Frontend:** Next.js 16 (Node.js 20.9+), React 19, Tailwind CSS, TypeScript
 - **Backend:** FastAPI, SQLModel/SQLAlchemy, PostgreSQL, Pydantic
 - **Payments:** Stripe
 - **Local services:** Docker Compose
@@ -59,13 +59,19 @@ Copy the environment templates and replace placeholder values. Never commit real
 Required backend settings:
 
 - `DATABASE_URL`
-- `SECRET_KEY`
+- `SECRET_KEY` (generate with `python -c 'import secrets; print(secrets.token_urlsafe(48))'`)
+- `CORS_ORIGINS` (comma-separated exact frontend origins)
+- `ENVIRONMENT=production` when serving production HTTPS traffic
 
 Optional integrations:
 
 - Google OAuth: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`
 - Stripe: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`
 - Frontend Stripe Elements: `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
+
+The backend does not create a default administrator account. Configure a unique, strong `ADMIN_EMAIL` and `ADMIN_PASSWORD` only when intentionally bootstrapping one; production secrets should come from a secret manager, not `.env.example`.
+
+For a public demo, use matching Stripe test-mode keys. Before accepting live payments, deploy over HTTPS, configure the Stripe webhook at `/v1/payment/webhook` for payment-intent success, processing, and failure events, and store live keys in your platform's secret manager. Never commit Stripe credentials.
 
 ## Tests
 

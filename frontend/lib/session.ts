@@ -16,7 +16,7 @@ export const setSessionToken = async (token: string) => {
   store.set("ic_token", token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: false,
+    secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: 60 * 60 * 24, // 1 day
   });

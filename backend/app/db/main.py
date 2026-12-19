@@ -18,16 +18,21 @@ async def init_db():
 
 
 async def seed_admin():
+    admin_email = Config.ADMIN_EMAIL
+    admin_password = Config.ADMIN_PASSWORD
+    if not admin_email or not admin_password:
+        return
+
     async with SessionLocal() as session:
         exists = await session.execute(
-            select(User).where(User.email == Config.ADMIN_EMAIL)
+            select(User).where(User.email == admin_email)
         )
         if exists.scalar_one_or_none():
             return
 
         admin_user = User(
-            email=Config.ADMIN_EMAIL,
-            password=generate_hash(Config.ADMIN_PASSWORD),
+            email=admin_email,
+            password=generate_hash(admin_password),
             name=Config.ADMIN_NAME,
             admin=True,
         )

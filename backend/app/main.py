@@ -8,6 +8,7 @@ from app.order.routes import order_router
 from app.recommendations.routes import recommendation_router
 from app.db.main import init_db
 from fastapi.middleware.cors import CORSMiddleware
+from app.config import Config
 
 app = FastAPI()
 
@@ -34,7 +35,11 @@ app.include_router(v1_router)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=[
+        origin.strip()
+        for origin in Config.CORS_ORIGINS.split(",")
+        if origin.strip()
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

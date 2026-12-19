@@ -4,7 +4,7 @@ services:
     environment:
       POSTGRES_DB: ecommerce_db
       POSTGRES_USER: ecommerce_user
-      POSTGRES_PASSWORD: balti
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
       - "5435:5432"
     volumes:
@@ -29,7 +29,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql+asyncpg://ecommerce_user:balti@postgres:5432/ecommerce_db
+      DATABASE_URL: postgresql+asyncpg://ecommerce_user:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/ecommerce_db
 
 volumes:
   postgres_data:

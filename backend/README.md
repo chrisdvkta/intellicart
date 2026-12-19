@@ -15,9 +15,8 @@ The scope of this project encompasses the development of a full-stack e-commerce
 ◦ Add-to-cart, update, and remove product options.
 ◦ Checkout system with order summary.
 ◦ Order placement, tracking, and history management. 4. Machine Learning–Based Recommendation System
-◦ Personalized product suggestions based on browsing and purchase history.
-◦ Implementation of collaborative filtering and content-based filtering methods.
-◦ Adaptive learning to improve recommendations over time. 5. Technical Architecture
+◦ Content-based product recommendations from product names and descriptions using TF-IDF and cosine similarity.
+◦ Recommendations are not personalized from browsing or purchase history and do not use collaborative filtering. 5. Technical Architecture
 ◦ Frontend: Next.js for building a responsive, SEO-friendly user interface.
 ◦ Backend: FastAPI for handling API requests, business logic, and integration with ML models.
 ◦ Database: PostgreSQL for secure, efficient, and structured data storage. 6. Performance and Scalability
@@ -29,7 +28,7 @@ The functional requirements for the system are listed as follows:
 • User Management: Register, Login using JWT, update profile,etc
 • Product Catalogue: Products are organized by category, searchable, and filterable (e.g., price, rating, brand)
 • Shopping Cart: Users can add, remove, or update items in their cart.
-• AI-Based Recommendation System: Personalized product recommendations are displayed on the homepage, product pages, and after checkout.
+• Product Recommendations: Related products are ranked using their names and descriptions.
 
 Non-Functional Requirements Specification
 • Personalized Shopping Experience: Accurate product recommendations with real-time cart updates and instant order confirmation.
@@ -38,7 +37,10 @@ Non-Functional Requirements Specification
 • Performance Optimization: Fast-loading product catalog (under 2 seconds) and recommendation generation within 500ms.
 • Security & Maintainability: JWT-secured API routes, admin-only product management, modular ML service design, and thorough API/ML documentation.
 
-## Stripe setup (local)
-- Add `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` to `.env` (see Stripe Dashboard and `stripe listen` output).
-- Run the FastAPI server, then forward webhooks with the helper: `./scripts/stripe-listen.sh` (uses `STRIPE_FORWARD_TO` if you need a custom URL, default is `localhost:8000/v1/payment/webhook`).
-- If the Stripe CLI is missing, the script will try to install it via Homebrew/apt/choco/scoop; otherwise it will print the manual install link.
+## Stripe
+
+For a public demo, start with matching Stripe test-mode keys. Configure `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in the backend environment and `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` in the frontend environment. Never commit real keys.
+
+The webhook endpoint is `/v1/payment/webhook`. Configure Stripe to send `payment_intent.succeeded`, `payment_intent.processing`, and `payment_intent.payment_failed` events. For local testing, run the API and use `./scripts/stripe-listen.sh`; set `STRIPE_FORWARD_TO` to override its default URL.
+
+For live payments, use matching live-mode keys, deploy the webhook over HTTPS, and store credentials in the deployment platform's secret manager. Stripe signature verification is required; payment state is finalized from verified webhooks, not browser redirects.

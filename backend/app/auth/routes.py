@@ -11,7 +11,7 @@ auth_service = AuthService()
 
 cookie_options = {
     "httponly": True,
-    "secure": False,  # Set True in production (requires HTTPS)
+    "secure": Config.ENVIRONMENT.lower() == "production",
     "samesite": "lax",  # Or "none" with secure=True
     "path": "/",
 }
