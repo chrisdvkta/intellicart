@@ -9,7 +9,7 @@ import { useToast } from "@/components/ui/toast-provider";
 const initialState: ActionResult = {};
 
 export default function LoginForm({ redirectTo = "/" }: { redirectTo?: string }) {
-  const [state, formAction] = useActionState(loginAction, initialState);
+  const [state, formAction, isPending] = useActionState(loginAction, initialState);
   const { push } = useToast();
   const router = useRouter();
 
@@ -29,6 +29,7 @@ export default function LoginForm({ redirectTo = "/" }: { redirectTo?: string })
           id="login-email"
           name="email"
           type="email"
+          autoComplete="email"
           required
           className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none ring-emerald-300/30 focus:border-emerald-400/60 focus:ring-2"
           placeholder="you@example.com"
@@ -40,19 +41,26 @@ export default function LoginForm({ redirectTo = "/" }: { redirectTo?: string })
           id="login-password"
           name="password"
           type="password"
+          autoComplete="current-password"
           required
           className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none ring-emerald-300/30 focus:border-emerald-400/60 focus:ring-2"
           placeholder="••••••••"
         />
       </div>
       <input type="hidden" name="redirectTo" value={redirectTo} />
-      <button className="w-full rounded-full bg-slate-900 px-4 py-3 font-semibold text-white transition hover:-translate-y-0.5 hover:shadow-lg">
-        Sign in
+      <button
+        disabled={isPending}
+        className="min-h-11 w-full rounded-full bg-slate-900 px-4 py-3 font-semibold text-white transition hover:shadow-lg disabled:cursor-wait disabled:opacity-60"
+      >
+        {isPending ? "Signing in..." : "Sign in"}
       </button>
-      {state.error && <p className="text-sm text-red-500">{state.error}</p>}
+      {state.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
       <p className="text-center text-sm text-slate-700">
         New here?{" "}
-        <Link href="/auth/register" className="text-emerald-700 hover:text-emerald-600">
+        <Link
+          href={`/auth/register?redirectTo=${encodeURIComponent(redirectTo)}`}
+          className="text-emerald-700 hover:text-emerald-600"
+        >
           Create an account
         </Link>
       </p>

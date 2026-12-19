@@ -10,7 +10,7 @@ export default async function AdminHome() {
         <h1 className="text-3xl font-semibold text-slate-900">Admin only</h1>
         <p className="mt-2">Sign in with an admin account to manage catalog and orders.</p>
         <div className="mt-4 flex justify-center gap-3">
-          <Link href="/auth/login" className="rounded-full bg-slate-900 px-4 py-2 text-white">
+          <Link href="/auth/login?redirectTo=%2Fadmin" className="inline-flex min-h-11 items-center rounded-full bg-slate-900 px-4 text-white">
             Sign in
           </Link>
           <Link href="/" className="rounded-full border border-slate-200 px-4 py-2 text-slate-900">
