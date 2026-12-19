@@ -17,6 +17,7 @@ dependencies = [
     "pydantic-settings>=2.10.1",
     "requests>=2.32.4",
     "stripe>=11.0.0",
+    "scikit-learn==1.7.2",
 ]
 
 [dependency-groups]
