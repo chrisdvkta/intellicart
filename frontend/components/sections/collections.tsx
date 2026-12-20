@@ -9,11 +9,11 @@ export default function Collections({ categories }: Props) {
   if (!categories.length) return null;
 
   return (
-    <section className="space-y-4">
+    <section className="space-y-5">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-emerald-700">Shop by category</p>
-          <h2 className="text-2xl font-semibold text-slate-900">Collections built for discovery</h2>
+          <h2 className="text-2xl font-semibold tracking-tight text-[#17231e]">Shop by category</h2>
+          <p className="mt-2 text-sm text-slate-600">Explore more of what you’re looking for.</p>
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -21,23 +21,20 @@ export default function Collections({ categories }: Props) {
           <Link
             key={category.id}
             href={`/?category=${category.id}#catalog`}
-            className="relative overflow-hidden rounded-3xl border border-slate-200 bg-slate-900 p-5 shadow-lg transition hover:-translate-y-1 hover:shadow-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+            className="group relative flex min-h-44 items-end overflow-hidden rounded-xl border border-[#e0e7e2] bg-[#e8eee8] p-5 transition-colors hover:border-[#bccdc1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#205a43]"
           >
-            <div className="absolute inset-0 bg-gradient-to-br from-slate-950/85 via-slate-900/65 to-slate-900/35" />
             {category.image_url && (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={category.image_url}
                 alt=""
-                className="absolute inset-0 h-full w-full object-cover opacity-30"
+                className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
               />
             )}
-            <div className="relative space-y-2">
-              <span className="inline-flex rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-emerald-800">
-                Browse category
-              </span>
-              <h3 className="text-xl font-semibold text-white">{category.name}</h3>
-              <p className="text-sm text-white/90 line-clamp-2">{category.description}</p>
+            <div className={`absolute inset-0 ${category.image_url ? "bg-gradient-to-t from-[#13251d]/80 via-[#13251d]/10 to-transparent" : "bg-[radial-gradient(ellipse_at_85%_15%,rgba(32,90,67,0.10),transparent_45%)]"}`} />
+            <div className={`relative space-y-1 ${category.image_url ? "text-white" : "text-[#17231e]"}`}>
+              <h3 className="text-lg font-semibold">{category.name}</h3>
+              <p className={`text-sm line-clamp-2 ${category.image_url ? "text-white/85" : "text-slate-600"}`}>{category.description}</p>
             </div>
           </Link>
         ))}

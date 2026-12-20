@@ -15,7 +15,7 @@ export default function CategoryRow({ categories }: Props) {
         <Link
           key={category.id}
           href={`/?category=${category.id}#catalog`}
-          className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:text-emerald-700"
+          className="inline-flex min-h-10 items-center rounded-lg border border-[#d6dfd9] bg-[#f8faf8] px-3 text-sm font-medium text-slate-700 transition-colors hover:border-[#205a43] hover:text-[#205a43]"
         >
           {category.name}
         </Link>

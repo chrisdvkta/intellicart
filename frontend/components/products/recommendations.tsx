@@ -9,11 +9,11 @@ export default function Recommendations({ products }: Props) {
   if (!products.length) return null;
 
   return (
-    <section className="space-y-3">
+    <section className="space-y-5">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-emerald-700">You might also like</p>
-          <h3 className="text-2xl font-semibold text-slate-900">Recommended for you</h3>
+          <h2 className="text-2xl font-semibold tracking-tight text-[#17231e]">Worth a closer look</h2>
+          <p className="mt-2 text-sm text-slate-600">Related finds selected from the catalog.</p>
         </div>
       </div>
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">

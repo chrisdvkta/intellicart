@@ -1,16 +1,16 @@
 const perks = [
-  { title: "Clear product details", detail: "Review descriptions, pricing, and availability." },
-  { title: "Flexible checkout", detail: "Use cash on delivery or card when configured." },
-  { title: "Order tracking", detail: "Check status updates from your account." },
+  { title: "Product recommendations", detail: "Find related products as you browse." },
+  { title: "Secure checkout", detail: "Pay by card or choose cash on delivery." },
+  { title: "Order updates", detail: "Follow your purchases from your account." },
 ];
 
 export default function Perks() {
   return (
-    <div className="grid gap-4 rounded-3xl border border-slate-200 bg-white p-4 sm:grid-cols-3 shadow-lg">
+    <div className="grid divide-y divide-[#e0e7e2] rounded-2xl border border-[#e0e7e2] bg-white px-5 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-2">
       {perks.map((perk) => (
-        <div key={perk.title} className="rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-sm">
+        <div key={perk.title} className="px-2 py-4 sm:px-5 sm:py-5">
           <h3 className="text-sm font-semibold text-slate-900">{perk.title}</h3>
-          <p className="text-sm text-slate-600">{perk.detail}</p>
+          <p className="mt-1 text-sm leading-6 text-slate-600">{perk.detail}</p>
         </div>
       ))}
     </div>
