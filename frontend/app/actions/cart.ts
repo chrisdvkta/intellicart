@@ -1,37 +1,35 @@
-'use server';
+"use server";
 
 import { revalidatePath } from "next/cache";
-import { cartService } from "@/services/cart-service";
+import { errorMessage } from "@/lib/http-client";
 import { getSessionToken } from "@/lib/session";
+import type { ActionResult } from "@/lib/types";
+import { cartService } from "@/services/cart-service";
 
-const ensureToken = async () => {
+const withCart = async (
+  run: (cart: ReturnType<typeof cartService>) => Promise<unknown>,
+  success: string,
+  fallback: string
+): Promise<ActionResult> => {
   const token = await getSessionToken();
-  if (!token) {
-    throw new Error("You need to be logged in to manage your cart.");
+  if (!token) return { needsAuth: true, error: "Sign in to use your cart." };
+  try {
+    await run(cartService(token));
+  } catch (error) {
+    return { error: errorMessage(error, fallback) };
   }
-  return token;
+  revalidatePath("/", "layout");
+  return { ok: true, success };
 };
 
 export async function addToCartAction(productId: number, quantity = 1) {
-  const token = await ensureToken();
-  const cartApi = cartService(token);
-  await cartApi.addItem(productId, quantity);
-  revalidatePath("/cart");
-  return { message: "Added to cart" };
+  return withCart((cart) => cart.addItem(productId, quantity), "Added to cart", "Couldn't add this item.");
 }
 
 export async function updateCartItemAction(itemId: number, quantity: number) {
-  const token = await ensureToken();
-  const cartApi = cartService(token);
-  await cartApi.updateQuantity(itemId, quantity);
-  revalidatePath("/cart");
-  return { message: "Cart updated" };
+  return withCart((cart) => cart.updateQuantity(itemId, quantity), "Cart updated", "Couldn't update your cart.");
 }
 
 export async function removeCartItemAction(itemId: number) {
-  const token = await ensureToken();
-  const cartApi = cartService(token);
-  await cartApi.removeItem(itemId);
-  revalidatePath("/cart");
-  return { message: "Item removed" };
+  return withCart((cart) => cart.removeItem(itemId), "Removed from cart", "Couldn't remove this item.");
 }

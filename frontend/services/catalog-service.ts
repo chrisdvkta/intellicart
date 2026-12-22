@@ -1,66 +1,37 @@
+import "server-only";
 import { createClient } from "@/lib/http-client";
 import type { Category, CategoryInput, Product, ProductInput } from "@/lib/types";
 
-export class CatalogService {
-  constructor(private readonly token?: string) {}
+export type ProductQuery = { search?: string; categoryId?: number; includeInactive?: boolean };
 
-  private client = createClient(this.token);
-
-  async listProducts(search?: string, categoryId?: number) {
-    const params = new URLSearchParams();
-    if (search) params.set("search", search);
-    if (categoryId) params.set("category_id", String(categoryId));
-    const query = params.toString();
-    return this.client.get<Product[]>(`/products${query ? `?${query}` : ""}`);
-  }
-
-  async getProduct(id: number) {
-    return this.client.get<Product>(`/products/${id}`);
-  }
-
-  async listCategories() {
-    const data = await this.client.get<Category[] | { categories: Category[] }>("/categories");
-    if (Array.isArray(data)) return data;
-    if (data && "categories" in data) {
-      const categories = data.categories;
-      if (Array.isArray(categories)) return categories;
-    }
-    return [];
-  }
-
-  async createCategory(input: CategoryInput) {
-    return this.client.post<Category>("/categories", input);
-  }
-
-  async updateCategory(id: number, input: CategoryInput) {
-    return this.client.put<Category>(`/categories/${id}`, input);
-  }
-
-  async deleteCategory(id: number) {
-    return this.client.delete<{ message: string }>(`/categories/${id}`);
-  }
-
-  async createProduct(input: ProductInput) {
-    return this.client.post<Product>("/products", input);
-  }
-
-  async updateProduct(id: number, input: ProductInput) {
-    return this.client.put<Product>(`/products/${id}`, input);
-  }
-
-  async deleteProduct(id: number) {
-    return this.client.delete<{ message: string }>(`/products/${id}`);
-  }
-
-  async getRecommendations(seedProductId: number, limit = 6) {
-    return this.client.get<Product[]>(
-      `/recommendations?seed_product_id=${seedProductId}&limit=${limit}`
-    );
-  }
-
-  async getCartRecommendations(limit = 6) {
-    return this.client.get<Product[]>(`/recommendations/cart?limit=${limit}`);
-  }
-}
-
-export const catalogService = (token?: string) => new CatalogService(token);
+/** Pass the session token to see admin-only data (hidden products and categories). */
+export const catalogService = (token?: string) => {
+  const client = createClient(token);
+  return {
+    listProducts({ search, categoryId, includeInactive }: ProductQuery = {}) {
+      const params = new URLSearchParams();
+      if (search) params.set("search", search);
+      if (categoryId) params.set("category_id", String(categoryId));
+      if (includeInactive) params.set("include_inactive", "true");
+      const query = params.toString();
+      return client.get<Product[]>(`/products${query ? `?${query}` : ""}`);
+    },
+    getProduct: (id: number) => client.get<Product>(`/products/${id}`),
+    async listCategories() {
+      const data = await client.get<{ categories: Category[] }>("/categories");
+      return data.categories ?? [];
+    },
+    createCategory: (input: CategoryInput) => client.post<Category>("/categories", input),
+    updateCategory: (id: number, input: CategoryInput) =>
+      client.put<Category>(`/categories/${id}`, input),
+    deleteCategory: (id: number) => client.delete<{ message: string }>(`/categories/${id}`),
+    createProduct: (input: ProductInput) => client.post<Product>("/products", input),
+    updateProduct: (id: number, input: ProductInput) =>
+      client.put<Product>(`/products/${id}`, input),
+    deleteProduct: (id: number) => client.delete<{ message: string }>(`/products/${id}`),
+    getRecommendations: (seedProductId: number, limit = 8) =>
+      client.get<Product[]>(`/recommendations?seed_product_id=${seedProductId}&limit=${limit}`),
+    getCartRecommendations: (limit = 8) =>
+      client.get<Product[]>(`/recommendations/cart?limit=${limit}`),
+  };
+};
