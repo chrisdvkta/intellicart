@@ -12,11 +12,12 @@ IntelliCart is a full-stack e-commerce storefront for customers and administrato
 - Cash-on-delivery and Stripe card payment flows
 - Customer order history and admin order status management
 - Category and product administration
+- Row-locked, single-transaction checkout (no overselling under concurrent orders)
 - TF-IDF/cosine-similarity product recommendations
 
 ## Tech stack
 
-- **Frontend:** Next.js 16 (Node.js 20.9+), React 19, Tailwind CSS, TypeScript
+- **Frontend:** Next.js 16 (Node.js 20.9+), React 19, Tailwind CSS v4, TypeScript, [ReactBits](https://reactbits.dev), GSAP, Motion
 - **Backend:** FastAPI, SQLModel/SQLAlchemy, PostgreSQL, Pydantic
 - **Payments:** Stripe
 - **Local services:** Docker Compose
@@ -89,6 +90,8 @@ Required backend settings:
 Optional integrations:
 
 - Google OAuth: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`
+  (on Vercel: `https://<site>/api/v1/auth/google/callback`), and optionally `FRONTEND_URL`
+  for where to land after sign-in (defaults to the first `CORS_ORIGINS` entry)
 - Stripe: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`
 - Frontend Stripe Elements: `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
 
@@ -102,6 +105,11 @@ For a public demo, use matching Stripe test-mode keys. Before accepting live pay
 cd backend
 uv sync --group dev
 uv run pytest -q
+
+# Integration tests run the real API against PostgreSQL (checkout, row locking,
+# cancellations, permissions). Use a throwaway database: tables are dropped.
+docker run -d --rm -e POSTGRES_PASSWORD=test -e POSTGRES_DB=ic -p 55432:5432 postgres:16
+TEST_DATABASE_URL=postgresql://postgres:test@localhost:55432/ic uv run pytest -q
 
 cd ../frontend
 npm install
