@@ -1,30 +1,17 @@
+import "server-only";
 import { createClient } from "@/lib/http-client";
 import type { Order, OrderStatus, PaymentMethod } from "@/lib/types";
 
-export class OrderService {
-  constructor(private readonly token?: string) {}
-
-  private client = createClient(this.token);
-
-  async getOrders() {
-    return this.client.get<Order[]>("/orders");
-  }
-
-  async getAllOrders() {
-    return this.client.get<Order[]>("/orders/all");
-  }
-
-  async getOrder(orderId: number) {
-    return this.client.get<Order>(`/orders/${orderId}`);
-  }
-
-  async createFromCart(cartId: number, input: { shipping_address: string; payment_method: PaymentMethod }) {
-    return this.client.post<Order>(`/orders/from-cart?cart_id=${cartId}`, input);
-  }
-
-  async updateStatus(orderId: number, newStatus: OrderStatus) {
-    return this.client.patch<Order>(`/orders/${orderId}/status`, { new_status: newStatus });
-  }
-}
-
-export const orderService = (token?: string) => new OrderService(token);
+export const orderService = (token: string) => {
+  const client = createClient(token);
+  return {
+    getOrders: () => client.get<Order[]>("/orders"),
+    getAllOrders: () => client.get<Order[]>("/orders/all"),
+    getOrder: (orderId: number) => client.get<Order>(`/orders/${orderId}`),
+    createFromCart: (input: { shipping_address: string; payment_method: PaymentMethod }) =>
+      client.post<Order>("/orders/from-cart", input),
+    cancel: (orderId: number) => client.post<Order>(`/orders/${orderId}/cancel`),
+    updateStatus: (orderId: number, newStatus: OrderStatus) =>
+      client.patch<Order>(`/orders/${orderId}/status`, { new_status: newStatus }),
+  };
+};

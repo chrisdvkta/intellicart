@@ -20,7 +20,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    command: uv run fastapi dev --host 0.0.0.0 --port 8000
+    command: /opt/venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    env_file: .env
     volumes:
       - .:/app
     ports:

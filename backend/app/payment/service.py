@@ -72,6 +72,11 @@ class PaymentService:
                 status_code=400, detail="Can only create payment for pending orders"
             )
 
+        if payment_method not in {PaymentMethod.CASH_ON_DELIVERY, PaymentMethod.CARD}:
+            raise HTTPException(
+                status_code=400, detail="This payment method is not available yet"
+            )
+
         # cod
         if payment_method == PaymentMethod.CASH_ON_DELIVERY:
             new_payment = Payment(
@@ -147,7 +152,7 @@ class PaymentService:
         currency: str,
         order_id: Optional[str],
         session: AsyncSession,
-    ):
+    ) -> Optional[Payment]:
         """Apply verified Stripe events without regressing terminal payment state."""
         statement = select(Payment).where(
             Payment.stripe_payment_intent_id == payment_intent_id
@@ -156,7 +161,10 @@ class PaymentService:
         payment = result.scalar_one_or_none()
 
         if not payment:
-            raise HTTPException(status_code=404, detail="Payment not found")
+            # Not ours (e.g. another integration on the same Stripe account).
+            # Acknowledge it so Stripe doesn't keep retrying.
+            logger.info("Ignoring Stripe event for unknown PaymentIntent %s", payment_intent_id)
+            return None
 
         expected_cents = int(
             Decimal(str(payment.amount)).quantize(

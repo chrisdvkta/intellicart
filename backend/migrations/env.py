@@ -9,6 +9,7 @@ from alembic import context
 from sqlmodel import SQLModel
 
 from app.config import Config
+import app.db.main  # noqa: F401,E402  (imports every model so autogenerate sees them)
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

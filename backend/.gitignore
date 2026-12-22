@@ -24,10 +24,6 @@ venv/
 *.bak
 *.tmp
 
-# Migrations (optional)
-alembic/versions/*.pyc
-alembic/versions/__pycache__/
-alembic.ini
 
 # Docker
 *.pid
@@ -39,4 +35,3 @@ alembic.ini
 *.container
 .dockerignore
 
-# V

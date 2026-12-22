@@ -1,52 +1,38 @@
-from fastapi import APIRouter, Depends, HTTPException
-from app.auth.dependencies import get_current_user
+from fastapi import APIRouter
+
+from app.auth.dependencies import admin_user_data, optional_user_data
 from app.category.service import CategoryService
 from app.db.main import sessionInstance
 from app.models.category import CategoryCreate
-from app.models.user import User
 
 category_router = APIRouter()
 category_service = CategoryService()
 
 
 @category_router.get("/categories")
-async def get_categories(session: sessionInstance):
-    return await category_service.get_all_categories(session)
+async def get_categories(session: sessionInstance, user: optional_user_data):
+    return await category_service.get_all_categories(
+        session, include_inactive=bool(user and user.admin)
+    )
 
 
-@category_router.post("/categories")
-async def create_categories(
-    category: CategoryCreate,
-    session: sessionInstance,
-    user: User = Depends(get_current_user),
-):
-    if not getattr(user, "admin", False):
-        raise HTTPException(status_code=403, detail="Admin access required")
-
+@category_router.post("/categories", status_code=201)
+async def create_category(category: CategoryCreate, session: sessionInstance, _: admin_user_data):
     return await category_service.create_category(category, session)
 
 
-@category_router.get("/category/{id}")
-async def get_specific_category(id: int, session: sessionInstance):
-    return await category_service.get_category_by_id(id, session)
+@category_router.get("/categories/{category_id}")
+async def get_category(category_id: int, session: sessionInstance):
+    return await category_service.get_category_by_id(category_id, session)
 
 
-@category_router.put("/categories/{id}")
+@category_router.put("/categories/{category_id}")
 async def update_category(
-    id: int,
-    category: CategoryCreate,
-    session: sessionInstance,
-    user: User = Depends(get_current_user),
+    category_id: int, category: CategoryCreate, session: sessionInstance, _: admin_user_data
 ):
-    if not getattr(user, "admin", False):
-        raise HTTPException(status_code=403, detail="Admin access required")
-    return await category_service.update_category(id, category, session)
+    return await category_service.update_category(category_id, category, session)
 
 
-@category_router.delete("/categories/{id}")
-async def delete_category(
-    id: int, session: sessionInstance, user: User = Depends(get_current_user)
-):
-    if not getattr(user, "admin", False):
-        raise HTTPException(status_code=403, detail="Admin access required")
-    return await category_service.delete_category(id, session)
+@category_router.delete("/categories/{category_id}")
+async def delete_category(category_id: int, session: sessionInstance, _: admin_user_data):
+    return await category_service.delete_category(category_id, session)

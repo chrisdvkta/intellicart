@@ -1,10 +1,9 @@
-from typing import Annotated
-from fastapi import APIRouter, Body, Query
+from fastapi import APIRouter, Query
 
-from app.cart.service import CartService
-from app.models.cart import CartItemCreate
-from app.db.main import sessionInstance
 from app.auth.dependencies import current_user_data
+from app.cart.service import CartService
+from app.db.main import sessionInstance
+from app.models.cart import CartItemCreate
 
 cart_router = APIRouter()
 cart_service = CartService()
@@ -12,25 +11,13 @@ cart_service = CartService()
 
 @cart_router.get("/cart")
 async def get_cart(session: sessionInstance, user: current_user_data):
-    cart = await cart_service.get_or_create_cart(user.id, session)
-    cart_details = await cart_service.get_cart_with_items(
-        cart_id=cart.id, user_id=user.id, session=session
-    )
-    return cart_details
+    return await cart_service.get_cart_summary(user.id, session)
 
 
-@cart_router.post("/cart/items")
-async def add_to_cart(
-    item: Annotated[CartItemCreate, Body()],
-    user: current_user_data,
-    session: sessionInstance,
-):
-    print(item)
+@cart_router.post("/cart/items", status_code=201)
+async def add_to_cart(item: CartItemCreate, user: current_user_data, session: sessionInstance):
     return await cart_service.add_item_to_cart(
-        user_id=user.id,
-        product_id=item.product_id,
-        quantity=item.quantity,
-        session=session,
+        user_id=user.id, product_id=item.product_id, quantity=item.quantity, session=session
     )
 
 
@@ -47,11 +34,7 @@ async def update_cart_item(
 
 
 @cart_router.delete("/cart/items/{item_id}")
-async def remove_cart_item(
-    item_id: int,
-    session: sessionInstance,
-    user: current_user_data,
-):
+async def remove_cart_item(item_id: int, session: sessionInstance, user: current_user_data):
     return await cart_service.remove_item_from_cart(
         cart_item_id=item_id, user_id=user.id, session=session
     )

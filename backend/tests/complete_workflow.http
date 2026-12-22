@@ -140,7 +140,7 @@ Authorization: Bearer <USER_TOKEN>
 ### 9. CREATE ORDER FROM CART (user)
 ###    Order status starts as pending.
 ### =============================================================================
-POST http://localhost:8000/v1/orders/from-cart?cart_id=1
+POST http://localhost:8000/v1/orders/from-cart
 Authorization: Bearer <USER_TOKEN>
 Content-Type: application/json
 

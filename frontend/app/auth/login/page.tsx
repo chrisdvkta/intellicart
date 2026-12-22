@@ -1,25 +1,38 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import AuthShell, { getAuthCollage } from "@/components/auth/auth-shell";
 import LoginForm from "@/components/auth/login-form";
-import PlasmaBg from "@/components/ui/plasma-bg";
+import { Notice } from "@/components/ui/notice";
 import { getSafeRedirectTo } from "@/lib/navigation";
+import { getSessionUser } from "@/lib/session";
 
-export default async function LoginPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ redirectTo?: string | string[] }>;
-}) {
-  const { redirectTo } = await searchParams;
+export const metadata: Metadata = { title: "Sign in" };
+
+type Props = { searchParams: Promise<{ redirectTo?: string | string[]; error?: string | string[] }> };
+
+export default async function LoginPage({ searchParams }: Props) {
+  const params = await searchParams;
+  const redirectTo = getSafeRedirectTo(params.redirectTo);
+  if (await getSessionUser()) redirect(redirectTo);
+
+  const products = await getAuthCollage();
 
   return (
-    <div className="relative isolate mx-auto max-w-xl space-y-6 overflow-hidden rounded-[28px] border border-slate-200 bg-white/90 p-6 shadow-xl">
-      <PlasmaBg className="opacity-20" />
-      <div className="relative space-y-6">
-        <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-emerald-700">Access</p>
-          <h1 className="text-3xl font-semibold text-slate-900">Sign in to IntelliCart</h1>
-          <p className="text-slate-600">Authenticate to sync your cart, orders, and payments.</p>
+    <AuthShell statement="Pick up where you left off." products={products}>
+      <h1 className="type-display text-[clamp(2.6rem,8vw,3.75rem)]">Sign in</h1>
+      <p className="mt-4 text-lg text-slate">Your cart, orders, and recommendations are waiting.</p>
+
+      {params.error === "google" && (
+        <div className="mt-8">
+          <Notice tone="error" title="Google sign-in didn't finish">
+            Try again, or sign in with your email and password below.
+          </Notice>
         </div>
-        <LoginForm redirectTo={getSafeRedirectTo(redirectTo)} />
+      )}
+
+      <div className="mt-8">
+        <LoginForm redirectTo={redirectTo} />
       </div>
-    </div>
+    </AuthShell>
   );
 }

@@ -1,51 +1,41 @@
-'use server';
+"use server";
 
 import { redirect } from "next/navigation";
-import { authService } from "@/services/auth-service";
-import { clearSession, setSessionToken } from "@/lib/session";
+import { errorMessage } from "@/lib/http-client";
 import { getSafeRedirectTo } from "@/lib/navigation";
+import { clearSession, setSessionToken } from "@/lib/session";
+import type { ActionResult } from "@/lib/types";
+import { authService } from "@/services/auth-service";
 
-export type ActionResult = { success?: string; error?: string; redirectTo?: string };
+const field = (formData: FormData, name: string) => formData.get(name)?.toString().trim() ?? "";
 
 export async function loginAction(_: ActionResult, formData: FormData): Promise<ActionResult> {
-  const email = formData.get("email")?.toString() ?? "";
+  const email = field(formData, "email");
   const password = formData.get("password")?.toString() ?? "";
-  const redirectTo = getSafeRedirectTo(formData.get("redirectTo")?.toString());
-
-  if (!email || !password) {
-    return { error: "Email and password are required" };
-  }
+  if (!email || !password) return { error: "Enter your email and password." };
 
   try {
-    const { token } = await authService.login(email, password);
-    await setSessionToken(token);
-    return { success: "Logged in", redirectTo };
+    await setSessionToken(await authService.login(email, password));
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Login failed";
-    return { error: message };
+    return { error: errorMessage(error, "Couldn't sign you in. Try again.") };
   }
+  redirect(getSafeRedirectTo(formData.get("redirectTo")?.toString()));
 }
 
 export async function registerAction(_: ActionResult, formData: FormData): Promise<ActionResult> {
-  const email = formData.get("email")?.toString() ?? "";
+  const name = field(formData, "name");
+  const email = field(formData, "email");
   const password = formData.get("password")?.toString() ?? "";
-  const name = formData.get("name")?.toString() ?? "";
-  const redirectTo = getSafeRedirectTo(formData.get("redirectTo")?.toString());
-  const role: "ADMIN" | "USER" = "USER";
-
-  if (!email || !password || !name) {
-    return { error: "Name, email, and password are required" };
-  }
+  if (!name || !email || !password) return { error: "Fill in your name, email, and password." };
+  if (password.length < 8) return { error: "Use at least 8 characters for your password." };
 
   try {
-    await authService.register({ email, password, name, role });
-    const { token } = await authService.login(email, password);
-    await setSessionToken(token);
-    return { success: "Account created", redirectTo };
+    await authService.register({ name, email, password });
+    await setSessionToken(await authService.login(email, password));
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Registration failed";
-    return { error: message };
+    return { error: errorMessage(error, "Couldn't create your account. Try again.") };
   }
+  redirect(getSafeRedirectTo(formData.get("redirectTo")?.toString()));
 }
 
 export async function logoutAction() {

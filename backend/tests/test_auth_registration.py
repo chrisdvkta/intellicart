@@ -15,6 +15,9 @@ class FakeSession:
     async def commit(self):
         self.committed = True
 
+    async def refresh(self, value):
+        pass
+
 
 @pytest.mark.asyncio
 async def test_public_registration_always_creates_non_admin(monkeypatch):

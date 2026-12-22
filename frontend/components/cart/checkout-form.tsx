@@ -1,232 +1,279 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { CardElement, Elements, useElements, useStripe } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
-import { checkoutAction } from "@/app/actions/order";
+import { useRouter } from "next/navigation";
+import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
+import { checkoutAction, type CheckoutResult } from "@/app/actions/order";
+import { Button } from "@/components/ui/button";
+import { Field, Textarea } from "@/components/ui/field";
+import { Notice } from "@/components/ui/notice";
 import { useToast } from "@/components/ui/toast-provider";
+import { STRIPE_PUBLISHABLE_KEY } from "@/lib/site";
 import type { PaymentMethod } from "@/lib/types";
-import { STRIPE_PUBLISHABLE_KEY } from "@/lib/config";
 
-const initialState = {
-  error: "",
-  orderId: undefined as number | undefined,
-  paymentId: undefined as number | undefined,
-  status: "",
-  paymentMethod: undefined as PaymentMethod | undefined,
-  clientSecret: undefined as string | undefined,
+// Created once per page load; Elements must receive a stable promise.
+const stripePromise = STRIPE_PUBLISHABLE_KEY ? loadStripe(STRIPE_PUBLISHABLE_KEY) : null;
+const STRIPE_READY = Boolean(STRIPE_PUBLISHABLE_KEY);
+
+const initialState: CheckoutResult = {};
+
+type Props = {
+  /** A line is inactive or over stock; the API would reject the order. */
+  blocked: boolean;
+  /** Called as the form submits, before the server empties the cart. */
+  onSubmitStart: () => void;
 };
 
-const stripePromise = STRIPE_PUBLISHABLE_KEY
-  ? loadStripe(STRIPE_PUBLISHABLE_KEY)
-  : Promise.resolve(null);
-
-export default function CheckoutForm() {
-  // We still render the form even if Stripe is not configured so COD works.
-  const stripeInstance = useMemo(() => stripePromise, []);
+export default function CheckoutForm(props: Props) {
+  // Elements renders even without a key so cash on delivery always works.
   return (
-    <Elements stripe={stripeInstance}>
-      <CheckoutFormContents stripeConfigured={Boolean(STRIPE_PUBLISHABLE_KEY)} />
+    <Elements stripe={stripePromise}>
+      <CheckoutFormContents {...props} />
     </Elements>
   );
 }
 
-function CheckoutFormContents({ stripeConfigured }: { stripeConfigured: boolean }) {
-  const [state, formAction, isSubmitting] = useActionState(checkoutAction, initialState);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash_on_delivery");
-  const [cardError, setCardError] = useState<string | null>(null);
-  const [isConfirming, setIsConfirming] = useState(false);
-  const [confirmationRetry, setConfirmationRetry] = useState(0);
-  const startedConfirmation = useRef<string | null>(null);
+function CheckoutFormContents({ blocked, onSubmitStart }: Props) {
+  const router = useRouter();
+  const { push } = useToast();
   const stripe = useStripe();
   const elements = useElements();
-  const { push } = useToast();
 
+  const [state, formAction, submitting] = useActionState(checkoutAction, initialState);
+  const [method, setMethod] = useState<PaymentMethod>("cash_on_delivery");
+  const [cardError, setCardError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const handledResult = useRef<CheckoutResult | null>(null);
+  const confirmedKey = useRef<string | null>(null);
+
+  const orderId = state.orderId;
+  const orderCreated = Boolean(orderId);
+  const busy = submitting || confirming;
+
+  const finish = (id: number, message: string) => {
+    push(message, "success");
+    router.push(`/orders?placed=${id}`);
+  };
+
+  // React to each new action result once: errors toast, cash orders go straight to orders.
   useEffect(() => {
-    if (state.error) {
-      push(state.error, "error");
-    } else if (state.orderId) {
-      push(`Order #${state.orderId} placed`, "success");
+    if (handledResult.current === state || state === initialState) return;
+    handledResult.current = state;
+    if (state.error) push(state.error, "error");
+    else if (state.orderId && state.paymentMethod !== "card") finish(state.orderId, `Order #${state.orderId} placed`);
+    // Deps: runs per action result only
+  }, [state]);
+
+  // Card orders: confirm the PaymentIntent in the browser with the card the shopper entered.
+  useEffect(() => {
+    const { clientSecret, orderId: id } = state;
+    if (state.paymentMethod !== "card" || !clientSecret || !id || !stripe || !elements) return;
+    const key = `${clientSecret}:${attempt}`;
+    if (confirmedKey.current === key) return;
+    confirmedKey.current = key;
+
+    const card = elements.getElement(CardElement);
+    if (!card) {
+      setCardError("Enter your card details to pay.");
+      return;
     }
-  }, [state.orderId, state.error, push]);
 
-  useEffect(() => {
-    const confirmCardPayment = async () => {
-      if (state.paymentMethod !== "card" || !state.clientSecret) return;
-      if (!stripe || !elements) return;
-      const attemptKey = `${state.clientSecret}:${confirmationRetry}`;
-      if (startedConfirmation.current === attemptKey) return;
-      startedConfirmation.current = attemptKey;
-
-      const cardElement = elements.getElement(CardElement);
-      if (!cardElement) {
-        setCardError("Add your card details to pay with Stripe.");
-        return;
-      }
-
-      setIsConfirming(true);
-      setCardError(null);
-
-      try {
-        const result = await stripe.confirmCardPayment(state.clientSecret, {
-          payment_method: { card: cardElement },
-        });
-
+    setConfirming(true);
+    setCardError(null);
+    stripe
+      .confirmCardPayment(clientSecret, { payment_method: { card } })
+      .then((result) => {
         if (result.error) {
-          const message = result.error.message ?? "Card confirmation failed.";
+          const message = result.error.message ?? "Your card was declined. Check the details and try again.";
           setCardError(message);
           push(message, "error");
         } else if (result.paymentIntent?.status === "succeeded") {
-          push("Payment confirmed successfully.", "success");
+          finish(id, `Order #${id} paid`);
         } else {
-          push("Payment submitted. Waiting for confirmation.", "default");
+          finish(id, `Order #${id} placed. Payment is processing.`);
         }
-      } catch {
-        const message = "Unable to confirm the card payment. Please retry.";
+      })
+      .catch(() => {
+        const message = "Couldn't reach Stripe to confirm your card. Try again.";
         setCardError(message);
         push(message, "error");
-      } finally {
-        setIsConfirming(false);
-      }
-    };
+      })
+      .finally(() => setConfirming(false));
+    // Deps: keyed on the client secret and retry attempt
+  }, [state, stripe, elements, attempt]);
 
-    confirmCardPayment();
-  }, [
-    state.paymentMethod,
-    state.clientSecret,
-    stripe,
-    elements,
-    push,
-    confirmationRetry,
-  ]);
+  const cardUnavailable = method === "card" && !STRIPE_READY;
+  // The order exists but the PaymentIntent couldn't be created: resubmit for the same order.
+  const needsPaymentSetup = orderCreated && state.paymentMethod === "card" && !state.clientSecret;
+  const needsCardRetry = orderCreated && Boolean(state.clientSecret) && Boolean(cardError);
 
-  const disableCardOption = !stripeConfigured;
-  const isBusy = isSubmitting || isConfirming;
+  let submitLabel = "Place order";
+  if (submitting) submitLabel = orderCreated ? "Setting up payment…" : "Placing order…";
+  else if (confirming) submitLabel = "Confirming payment…";
+  else if (needsPaymentSetup) submitLabel = "Retry payment setup";
 
   return (
-    <form action={formAction} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-lg">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-emerald-700">Checkout</p>
-          <h3 className="text-xl font-semibold text-slate-900">Shipping & payment</h3>
-        </div>
-        {state.orderId && (
-          <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
-            Payment {state.status || "pending"}
-          </span>
-        )}
-      </div>
+    <form action={formAction} onSubmit={onSubmitStart} className="space-y-6" aria-busy={busy}>
+      <h2 className="type-heading text-xl">Checkout</h2>
 
-      <div className="space-y-2">
-        <label htmlFor="shipping-address" className="text-sm text-slate-700">Shipping address</label>
-        <textarea
+      {orderCreated && (
+        <Notice tone="info" title={`Order #${orderId} is saved`}>
+          Your cart is now an order. Finish paying by card, or find it any time in your orders.
+        </Notice>
+      )}
+
+      <Field label="Shipping address" htmlFor="shipping-address" hint="Street, city, and postal code.">
+        <Textarea
           id="shipping-address"
           name="shipping_address"
-          required={!state.orderId}
-          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none ring-emerald-300/30 focus:border-emerald-400/60 focus:ring-2"
-          placeholder="123 Main St, City, State 12345"
+          autoComplete="street-address"
+          required={!orderCreated}
+          minLength={5}
+          rows={3}
+          disabled={orderCreated}
+          placeholder={"12 Lakeside Road\nKathmandu 44600"}
         />
-      </div>
+      </Field>
 
-      <div className="space-y-2">
-        <label htmlFor="payment-method" className="text-sm text-slate-700">Payment method</label>
-        <select
-          id="payment-method"
-          name={state.orderId ? undefined : "payment_method"}
-          value={paymentMethod}
-          onChange={(event) => setPaymentMethod(event.target.value as PaymentMethod)}
-          disabled={Boolean(state.orderId)}
-          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none ring-emerald-300/30 focus:border-emerald-400/60 focus:ring-2"
-        >
-          <option value="cash_on_delivery">Cash on delivery</option>
-          <option value="card" disabled={disableCardOption}>
-            Card (Stripe)
-          </option>
-          <option value="bank_transfer" disabled>
-            Bank transfer (coming soon)
-          </option>
-        </select>
-        {state.orderId && (
-          <>
-            <input
-              type="hidden"
-              name="payment_method"
-              value={state.paymentMethod ?? paymentMethod}
-            />
-            <input type="hidden" name="existing_order_id" value={state.orderId} />
-          </>
-        )}
-        {paymentMethod === "card" && !stripeConfigured && (
-          <p className="text-sm text-amber-700">
-            Add NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY to enable card payments.
+      <fieldset disabled={orderCreated} className="space-y-3">
+        <legend className="mb-1.5 text-sm font-semibold">Payment</legend>
+        <PaymentOption
+          value="cash_on_delivery"
+          checked={method === "cash_on_delivery"}
+          onSelect={setMethod}
+          title="Cash on delivery"
+          description="Pay when your order arrives."
+          icon={<CashIcon />}
+        />
+        <PaymentOption
+          value="card"
+          checked={method === "card"}
+          onSelect={setMethod}
+          disabled={!STRIPE_READY}
+          title="Card"
+          description={STRIPE_READY ? "Visa, Mastercard, and more, through Stripe." : "Card payments aren't switched on for this shop yet."}
+          icon={<CardIcon />}
+        />
+      </fieldset>
+      {orderCreated && <input type="hidden" name="payment_method" value={state.paymentMethod ?? method} />}
+      {orderCreated && <input type="hidden" name="existing_order_id" value={orderId} />}
+
+      {method === "card" && STRIPE_READY && (
+        <div className="space-y-1.5">
+          <p id="card-label" className="text-sm font-semibold">
+            Card details
           </p>
-        )}
-      </div>
-
-      {paymentMethod === "card" && stripeConfigured && (
-        <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
-          <label className="text-sm font-medium text-slate-700">Card details</label>
-          <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+          <div
+            aria-labelledby="card-label"
+            className="rounded-2xl border border-mist bg-paper px-4 py-3.5 transition-colors focus-within:border-ultramarine focus-within:ring-4 focus-within:ring-ultramarine/12"
+          >
             <CardElement
               options={{
+                hidePostalCode: false,
                 style: {
-                  base: {
-                    color: "#0f172a",
-                    fontSize: "16px",
-                    "::placeholder": { color: "#cbd5e1" },
-                  },
-                  invalid: { color: "#ef4444" },
+                  base: { color: "#23252d", fontSize: "16px", "::placeholder": { color: "#8a8e99" } },
+                  invalid: { color: "#c4283c" },
                 },
               }}
             />
           </div>
-          <p className="text-xs text-slate-500">We use Stripe to encrypt and process your payment securely.</p>
+          <p className="text-sm text-slate">Stripe handles your card; it never touches our servers.</p>
         </div>
       )}
 
-      <button
-        className="w-full rounded-full bg-slate-900 px-4 py-3 font-semibold text-white transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-60"
-        disabled={
-          isBusy ||
-          Boolean(state.orderId) ||
-          (paymentMethod === "card" && !stripeConfigured)
-        }
-      >
-        {isBusy ? "Processing..." : "Place order"}
-      </button>
+      {cardError && <Notice tone="error">{cardError}</Notice>}
 
-      {state.orderId && state.paymentMethod === "card" && !state.clientSecret && (
-        <button
-          type="submit"
-          disabled={isBusy}
-          className="w-full rounded-full border border-emerald-300 px-4 py-3 font-semibold text-emerald-800 disabled:opacity-60"
-        >
-          Retry payment setup
-        </button>
-      )}
-      {state.paymentMethod === "card" && cardError && state.clientSecret && (
-        <button
-          type="button"
-          disabled={isBusy}
-          onClick={() => setConfirmationRetry((attempt) => attempt + 1)}
-          className="w-full rounded-full border border-emerald-300 px-4 py-3 font-semibold text-emerald-800 disabled:opacity-60"
-        >
-          Retry card payment
-        </button>
-      )}
-      {paymentMethod === "card" && cardError && (
-        <p className="text-sm text-red-500">
-          {cardError}
+      <div className="space-y-3">
+        {needsCardRetry ? (
+          <Button size="lg" className="w-full" disabled={busy} onClick={() => setAttempt((n) => n + 1)}>
+            {confirming ? "Confirming payment…" : "Retry card payment"}
+          </Button>
+        ) : (
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            disabled={busy || blocked || cardUnavailable || (orderCreated && !needsPaymentSetup)}
+          >
+            {submitLabel}
+          </Button>
+        )}
+        <p aria-live="polite" className="text-center text-sm text-slate">
+          {blocked
+            ? "Fix the items marked above to check out."
+            : orderCreated
+              ? null
+              : "You won't be charged until you place the order."}
         </p>
-      )}
-      {state.error && <p className="text-sm text-red-500">{state.error}</p>}
-
-      {state.orderId && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
-          Order #{state.orderId} created. Payment #{state.paymentId} status: {state.status || "pending"}. Stripe will
-          update the order once the payment intent settles.
-        </div>
-      )}
+      </div>
     </form>
+  );
+}
+
+type PaymentOptionProps = {
+  value: PaymentMethod;
+  checked: boolean;
+  onSelect: (value: PaymentMethod) => void;
+  disabled?: boolean;
+  title: string;
+  description: string;
+  icon: ReactNode;
+};
+
+function PaymentOption({ value, checked, onSelect, disabled, title, description, icon }: PaymentOptionProps) {
+  const id = `payment-${value}`;
+  return (
+    <label
+      htmlFor={id}
+      className="flex min-h-18 cursor-pointer items-center gap-4 rounded-card border border-mist bg-paper p-4 transition-[border-color,background-color] duration-150 hover:border-slate/50 has-checked:border-ultramarine has-checked:bg-ultramarine/[0.04] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ultramarine has-disabled:cursor-not-allowed has-disabled:bg-haze/60 has-disabled:hover:border-mist"
+    >
+      <input
+        id={id}
+        type="radio"
+        name="payment_method"
+        value={value}
+        checked={checked}
+        disabled={disabled}
+        onChange={() => onSelect(value)}
+        className="peer sr-only"
+      />
+      <span
+        aria-hidden
+        className="grid size-11 shrink-0 place-items-center rounded-full bg-haze text-graphite peer-checked:bg-ultramarine peer-checked:text-white peer-disabled:text-slate"
+      >
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold peer-disabled:text-slate">{title}</span>
+        <span className="block text-sm text-slate">{description}</span>
+      </span>
+      <span
+        aria-hidden
+        className="grid size-5 shrink-0 place-items-center rounded-full border-2 border-mist peer-checked:border-ultramarine peer-checked:[&>span]:scale-100"
+      >
+        <span className="size-2.5 scale-0 rounded-full bg-ultramarine transition-transform duration-150 ease-out-soft" />
+      </span>
+    </label>
+  );
+}
+
+function CashIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7">
+      <rect x="2.5" y="6" width="19" height="12" rx="2.5" />
+      <circle cx="12" cy="12" r="2.6" />
+      <path d="M6 9.5v5M18 9.5v5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function CardIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7">
+      <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
+      <path d="M2.5 9.5h19M6.5 15h4" strokeLinecap="round" />
+    </svg>
   );
 }
