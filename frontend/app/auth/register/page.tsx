@@ -1,25 +1,29 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import AuthShell, { getAuthCollage } from "@/components/auth/auth-shell";
 import RegisterForm from "@/components/auth/register-form";
-import PlasmaBg from "@/components/ui/plasma-bg";
 import { getSafeRedirectTo } from "@/lib/navigation";
+import { getSessionUser } from "@/lib/session";
 
-export default async function RegisterPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ redirectTo?: string | string[] }>;
-}) {
-  const { redirectTo } = await searchParams;
+export const metadata: Metadata = { title: "Create account" };
+
+type Props = { searchParams: Promise<{ redirectTo?: string | string[] }> };
+
+export default async function RegisterPage({ searchParams }: Props) {
+  const redirectTo = getSafeRedirectTo((await searchParams).redirectTo);
+  if (await getSessionUser()) redirect(redirectTo);
+
+  const products = await getAuthCollage();
 
   return (
-    <div className="relative isolate mx-auto max-w-xl space-y-6 overflow-hidden rounded-[28px] border border-slate-200 bg-white/90 p-6 shadow-xl">
-      <PlasmaBg className="opacity-20" />
-      <div className="relative space-y-6">
-        <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-emerald-700">Create account</p>
-          <h1 className="text-3xl font-semibold text-slate-900">Join IntelliCart</h1>
-          <p className="text-slate-600">Register a user account and start building your bag.</p>
-        </div>
-        <RegisterForm redirectTo={getSafeRedirectTo(redirectTo)} />
+    <AuthShell statement="A shop that learns what you like." products={products}>
+      <h1 className="type-display text-[clamp(2.6rem,8vw,3.75rem)]">Create account</h1>
+      <p className="mt-4 text-lg text-slate">
+        Save your cart across devices, track orders, and get picks that fit what you browse.
+      </p>
+      <div className="mt-8">
+        <RegisterForm redirectTo={redirectTo} />
       </div>
-    </div>
+    </AuthShell>
   );
 }

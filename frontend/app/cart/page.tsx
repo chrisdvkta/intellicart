@@ -1,136 +1,97 @@
-import Link from "next/link";
-import CartItemCard, { CartLine } from "@/components/cart/cart-item-card";
-import CheckoutForm from "@/components/cart/checkout-form";
+import type { Metadata } from "next";
+import CartWorkspace from "@/components/cart/cart-workspace";
+import RetryButton from "@/components/ui/retry-button";
 import Recommendations from "@/components/products/recommendations";
+import { LinkButton } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Notice } from "@/components/ui/notice";
+import { PageIntro, PageShell } from "@/components/ui/page-intro";
+import { getSessionToken } from "@/lib/session";
+import type { CartSummary, Product } from "@/lib/types";
 import { cartService } from "@/services/cart-service";
 import { catalogService } from "@/services/catalog-service";
-import { getSessionToken } from "@/lib/session";
 
-type CartData =
-  | { status: "signed-out" }
-  | { status: "unavailable" }
-  | {
-      status: "ready";
-      summary: Awaited<ReturnType<ReturnType<typeof cartService>["getCart"]>>;
-      lines: CartLine[];
-      recommendations: Awaited<ReturnType<ReturnType<typeof catalogService>["getCartRecommendations"]>>;
-    };
+export const metadata: Metadata = { title: "Cart" };
 
-const buildCartLines = async (): Promise<CartData> => {
-  const token = await getSessionToken();
-  if (!token) return { status: "signed-out" };
+const LOGIN_HREF = "/auth/login?redirectTo=%2Fcart";
+const REGISTER_HREF = "/auth/register?redirectTo=%2Fcart";
 
-  const cartApi = cartService(token);
-  const catalog = catalogService(token);
-  let summary: Awaited<ReturnType<typeof cartApi.getCart>>;
+const loadCart = async (token: string): Promise<CartSummary | null> => {
   try {
-    summary = await cartApi.getCart();
+    return await cartService(token).getCart();
   } catch (error) {
     console.error("Could not load cart", error);
-    return { status: "unavailable" };
+    return null;
   }
+};
 
-  const productLookups = await Promise.all(
-    summary.items.map((item) =>
-      catalog.getProduct(item.product_id).catch(() => null)
-    )
-  );
-
-  const lines: CartLine[] = summary.items.map((item, index) => {
-    const product = productLookups[index];
-    return {
-      id: item.id,
-      name: product?.name ?? `Product ${item.product_id}`,
-      productId: item.product_id,
-      quantity: item.quantity,
-      price: item.price_at_time,
-      image: product?.image_url,
-    };
-  });
-
-  const recommendations =
-    lines.length > 0
-      ? await catalog.getCartRecommendations(6).catch(() => [])
-      : [];
-
-  return { status: "ready", summary, lines, recommendations };
+const loadRecommendations = async (token: string, cart: CartSummary): Promise<Product[]> => {
+  if (!cart.items.length) return [];
+  const inCart = new Set(cart.items.map((item) => item.product_id));
+  try {
+    const products = await catalogService(token).getCartRecommendations(8);
+    return products.filter((product) => !inCart.has(product.id)).slice(0, 4);
+  } catch {
+    // Recommendations are a bonus; the cart still works without them.
+    return [];
+  }
 };
 
 export default async function CartPage() {
-  const cartData = await buildCartLines();
+  const token = await getSessionToken();
 
-  if (cartData.status === "signed-out") {
+  if (!token) {
     return (
-      <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center text-slate-700 shadow-lg">
-        <h2 className="text-2xl font-semibold text-slate-900">Your cart awaits</h2>
-        <p className="mt-2">Sign in to start collecting items across the store.</p>
-        <div className="mt-4 flex flex-wrap justify-center gap-3">
-          <Link href="/auth/login?redirectTo=%2Fcart" className="inline-flex min-h-11 items-center rounded-full bg-slate-900 px-4 text-white">
-            Sign in
-          </Link>
-          <Link href="/auth/register?redirectTo=%2Fcart" className="inline-flex min-h-11 items-center rounded-full border border-slate-200 px-4 text-slate-900">
-            Create account
-          </Link>
-          <Link href="/" className="inline-flex min-h-11 items-center rounded-full border border-slate-200 px-4 text-slate-900">
-            Explore products
-          </Link>
+      <PageShell className="pb-24">
+        <PageIntro title="Your cart" />
+        <div className="mt-10">
+          <EmptyState
+            title="Sign in to see your cart"
+            action={
+              <>
+                <LinkButton href={LOGIN_HREF}>Sign in</LinkButton>
+                <LinkButton href={REGISTER_HREF} variant="secondary">
+                  Create account
+                </LinkButton>
+              </>
+            }
+          >
+            Your cart is saved to your account, so it follows you from your phone to your desk.
+          </EmptyState>
         </div>
-      </div>
+      </PageShell>
     );
   }
 
-  if (cartData.status === "unavailable") {
+  const cart = await loadCart(token);
+
+  if (!cart) {
     return (
-      <div role="alert" className="rounded-3xl border border-amber-200 bg-amber-50 p-8 text-center text-amber-950 shadow-lg">
-        <h1 className="text-2xl font-semibold">We couldn’t load your cart</h1>
-        <p className="mt-2 text-sm">We couldn’t reach the cart service. Check your connection and try again.</p>
-        <div className="mt-4 flex flex-wrap justify-center gap-3">
-          <Link href="/cart" className="inline-flex min-h-11 items-center rounded-full bg-slate-900 px-4 text-white">
-            Try again
-          </Link>
-          <Link href="/" className="inline-flex min-h-11 items-center rounded-full border border-slate-300 px-4 text-slate-900">
-            Continue shopping
-          </Link>
+      <PageShell className="pb-24">
+        <PageIntro title="Your cart" />
+        <div className="mt-10">
+          <Notice tone="error" title="Your cart didn't load" action={<RetryButton />}>
+            The shop couldn&apos;t reach your cart just now. Nothing in it has changed.
+          </Notice>
         </div>
-      </div>
+      </PageShell>
     );
   }
 
-  const { summary, lines, recommendations } = cartData;
+  const recommendations = await loadRecommendations(token, cart);
 
   return (
-    <div className="space-y-8">
-      <div>
-        <p className="text-xs uppercase tracking-[0.3em] text-emerald-700">Cart</p>
-        <h1 className="text-3xl font-semibold text-slate-900">Items selected</h1>
-        <p className="text-slate-600">
-          {summary.item_count} products · ${summary.total.toFixed(2)} subtotal
-        </p>
-      </div>
-
-      {lines.length === 0 ? (
-        <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center text-slate-700 shadow-lg">
-          <h2 className="text-xl font-semibold text-slate-900">Your cart is empty</h2>
-          <p className="mt-2">Explore the catalog and add something you love.</p>
-          <Link href="/" className="mt-4 inline-flex min-h-11 items-center rounded-full bg-slate-900 px-4 text-white">
-            Browse products
-          </Link>
-        </div>
-      ) : (
-        <div className="space-y-8">
-          <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-            <div className="space-y-4">
-              {lines.map((line) => (
-                <CartItemCard key={line.id} line={line} />
-              ))}
-            </div>
-            <CheckoutForm />
-          </div>
-          {!!recommendations.length && (
-            <Recommendations products={recommendations} />
-          )}
+    <PageShell className="pb-24">
+      <CartWorkspace cart={cart} />
+      {recommendations.length > 0 && (
+        <div className="mt-20">
+          <Recommendations
+            products={recommendations}
+            title="Goes well with your cart"
+            description="Picked from what's already in your cart."
+          />
         </div>
       )}
-    </div>
+    </PageShell>
   );
 }

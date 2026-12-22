@@ -1,79 +1,74 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { registerAction, ActionResult } from "@/app/actions/auth";
-import { useToast } from "@/components/ui/toast-provider";
+import { useActionState, useState } from "react";
+import { registerAction } from "@/app/actions/auth";
+import PasswordInput from "@/components/auth/password-input";
+import { Button } from "@/components/ui/button";
+import { Field, Input } from "@/components/ui/field";
+import { Notice } from "@/components/ui/notice";
+import type { ActionResult } from "@/lib/types";
 
 const initialState: ActionResult = {};
 
-export default function RegisterForm({ redirectTo = "/" }: { redirectTo?: string }) {
-  const [state, formAction, isPending] = useActionState(registerAction, initialState);
-  const { push } = useToast();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (state.error) push(state.error, "error");
-    if (state.success) {
-      push(state.success, "success");
-      router.push(state.redirectTo || redirectTo);
-    }
-  }, [state.error, state.success, state.redirectTo, push, router, redirectTo]);
+export default function RegisterForm({ redirectTo }: { redirectTo: string }) {
+  // registerAction signs the new account in and redirects; only errors come back here.
+  const [state, formAction, pending] = useActionState(registerAction, initialState);
+  // Controlled so these survive React resetting the form after a failed attempt.
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
 
   return (
-    <form action={formAction} className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-xl">
-      <div className="grid gap-3 md:grid-cols-2">
-        <div className="space-y-1">
-          <label htmlFor="register-name" className="text-sm text-slate-700">Name</label>
-          <input
-            id="register-name"
-            name="name"
-            autoComplete="name"
-            required
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none ring-emerald-300/30 focus:border-emerald-400/60 focus:ring-2"
-            placeholder="Alex Doe"
-          />
-        </div>
-        <div className="space-y-1">
-          <label htmlFor="register-email" className="text-sm text-slate-700">Email</label>
-          <input
-            id="register-email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none ring-emerald-300/30 focus:border-emerald-400/60 focus:ring-2"
-            placeholder="you@example.com"
-          />
-        </div>
-      </div>
-      <div className="space-y-1">
-        <label htmlFor="register-password" className="text-sm text-slate-700">Password</label>
-        <input
+    <form action={formAction} className="space-y-5">
+      {state.error && <Notice tone="error">{state.error}</Notice>}
+
+      <Field label="Name" htmlFor="register-name">
+        <Input
+          id="register-name"
+          name="name"
+          autoComplete="name"
+          required
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+      </Field>
+
+      <Field label="Email" htmlFor="register-email">
+        <Input
+          id="register-email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          inputMode="email"
+          required
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          placeholder="you@example.com"
+        />
+      </Field>
+
+      <Field label="Password" htmlFor="register-password" hint={<span id="register-password-hint">At least 8 characters.</span>}>
+        <PasswordInput
           id="register-password"
           name="password"
-          type="password"
           autoComplete="new-password"
+          minLength={8}
           required
-          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none ring-emerald-300/30 focus:border-emerald-400/60 focus:ring-2"
-          placeholder="••••••••"
+          aria-describedby="register-password-hint"
         />
-      </div>
+      </Field>
+
       <input type="hidden" name="redirectTo" value={redirectTo} />
-      <input type="hidden" name="role" value="USER" />
-      <button
-        disabled={isPending}
-        className="min-h-11 w-full rounded-full bg-slate-900 px-4 py-3 font-semibold text-white transition hover:shadow-lg disabled:cursor-wait disabled:opacity-60"
-      >
-        {isPending ? "Creating account..." : "Create account"}
-      </button>
-      {state.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
-      <p className="text-center text-sm text-slate-700">
-        Already registered?{" "}
+
+      <Button type="submit" size="lg" className="w-full" disabled={pending}>
+        {pending ? "Creating account…" : "Create account"}
+      </Button>
+
+      <p className="text-center text-sm text-slate">
+        Already have an account?{" "}
         <Link
           href={`/auth/login?redirectTo=${encodeURIComponent(redirectTo)}`}
-          className="text-emerald-700 hover:text-emerald-600"
+          className="font-semibold text-ultramarine underline-offset-4 hover:underline"
         >
           Sign in
         </Link>

@@ -1,65 +1,55 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { loginAction, ActionResult } from "@/app/actions/auth";
-import { useToast } from "@/components/ui/toast-provider";
+import { useActionState, useState } from "react";
+import { loginAction } from "@/app/actions/auth";
+import PasswordInput from "@/components/auth/password-input";
+import { Button } from "@/components/ui/button";
+import { Field, Input } from "@/components/ui/field";
+import { Notice } from "@/components/ui/notice";
+import type { ActionResult } from "@/lib/types";
 
 const initialState: ActionResult = {};
 
-export default function LoginForm({ redirectTo = "/" }: { redirectTo?: string }) {
-  const [state, formAction, isPending] = useActionState(loginAction, initialState);
-  const { push } = useToast();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (state.error) push(state.error, "error");
-    if (state.success) {
-      push(state.success, "success");
-      router.push(state.redirectTo || redirectTo);
-    }
-  }, [state.error, state.success, state.redirectTo, push, router, redirectTo]);
+export default function LoginForm({ redirectTo }: { redirectTo: string }) {
+  // loginAction redirects on success, so only errors come back here.
+  const [state, formAction, pending] = useActionState(loginAction, initialState);
+  // Controlled so the email survives React resetting the form after a failed attempt.
+  const [email, setEmail] = useState("");
 
   return (
-    <form action={formAction} className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-xl">
-      <div className="space-y-1">
-        <label htmlFor="login-email" className="text-sm text-slate-700">Email</label>
-        <input
+    <form action={formAction} className="space-y-5">
+      {state.error && <Notice tone="error">{state.error}</Notice>}
+
+      <Field label="Email" htmlFor="login-email">
+        <Input
           id="login-email"
           name="email"
           type="email"
           autoComplete="email"
+          inputMode="email"
           required
-          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none ring-emerald-300/30 focus:border-emerald-400/60 focus:ring-2"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
           placeholder="you@example.com"
         />
-      </div>
-      <div className="space-y-1">
-        <label htmlFor="login-password" className="text-sm text-slate-700">Password</label>
-        <input
-          id="login-password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 outline-none ring-emerald-300/30 focus:border-emerald-400/60 focus:ring-2"
-          placeholder="••••••••"
-        />
-      </div>
+      </Field>
+
+      <Field label="Password" htmlFor="login-password">
+        <PasswordInput id="login-password" name="password" autoComplete="current-password" required />
+      </Field>
+
       <input type="hidden" name="redirectTo" value={redirectTo} />
-      <button
-        disabled={isPending}
-        className="min-h-11 w-full rounded-full bg-slate-900 px-4 py-3 font-semibold text-white transition hover:shadow-lg disabled:cursor-wait disabled:opacity-60"
-      >
-        {isPending ? "Signing in..." : "Sign in"}
-      </button>
-      {state.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
-      <p className="text-center text-sm text-slate-700">
+
+      <Button type="submit" size="lg" className="w-full" disabled={pending}>
+        {pending ? "Signing in…" : "Sign in"}
+      </Button>
+
+      <p className="text-center text-sm text-slate">
         New here?{" "}
         <Link
           href={`/auth/register?redirectTo=${encodeURIComponent(redirectTo)}`}
-          className="text-emerald-700 hover:text-emerald-600"
+          className="font-semibold text-ultramarine underline-offset-4 hover:underline"
         >
           Create an account
         </Link>

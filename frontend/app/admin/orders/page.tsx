@@ -1,55 +1,98 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import AdminOrderList from "@/components/admin/admin-order-list";
-import { getSessionUser, getSessionToken } from "@/lib/session";
+import OrderList from "@/components/admin/order-list";
+import { EmptyState } from "@/components/ui/empty-state";
+import { LinkButton } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
+import { PageIntro } from "@/components/ui/page-intro";
+import type { Order, OrderStatus } from "@/lib/types";
 import { orderService } from "@/services/order-service";
-import type { Order } from "@/lib/types";
+import { NEEDS_ACTION, getAdminToken, loadAll, newestFirst } from "../_lib/admin-data";
 
-export default async function AdminOrdersPage() {
-  const user = await getSessionUser();
+export const metadata: Metadata = { title: "Orders" };
 
-  if (!user?.admin) {
-    return (
-      <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center text-slate-700 shadow-lg">
-        <h1 className="text-3xl font-semibold text-slate-900">Admin only</h1>
-        <p className="mt-2">Sign in with an admin account to manage orders.</p>
-        <Link href="/auth/login?redirectTo=%2Fadmin%2Forders" className="mt-4 inline-flex min-h-11 items-center rounded-full bg-slate-900 px-4 text-white">
-          Sign in
-        </Link>
-      </div>
-    );
-  }
+const TABS: { key: string; label: string; empty: string; statuses?: OrderStatus[] }[] = [
+  { key: "all", label: "All", empty: "" },
+  { key: "needs-action", label: "Needs action", empty: "Nothing is waiting on you.", statuses: NEEDS_ACTION },
+  { key: "shipped", label: "Shipped", empty: "No orders are on their way right now.", statuses: ["shipped"] },
+  { key: "delivered", label: "Delivered", empty: "No orders have been delivered yet.", statuses: ["delivered"] },
+  { key: "cancelled", label: "Cancelled", empty: "No orders have been cancelled.", statuses: ["cancelled"] },
+];
 
-  const token = await getSessionToken();
-  let ordersUnavailable = false;
-  let orders: Order[] = [];
-  try {
-    if (!token) throw new Error("Admin session is missing");
-    orders = await orderService(token).getAllOrders();
-  } catch (error) {
-    console.error("Could not load admin orders", error);
-    ordersUnavailable = true;
-  }
+export default async function AdminOrdersPage({ searchParams }: PageProps<"/admin/orders">) {
+  const token = await getAdminToken();
+  if (!token) return null;
+
+  const { status } = await searchParams;
+  const tab = TABS.find((t) => t.key === status) ?? TABS[0];
+  const { data, error } = await loadAll<[Order[]]>([orderService(token).getAllOrders()], "Couldn't load orders.");
+  const orders = (data?.[0] ?? []).toSorted(newestFirst);
+  const inTab = (t: (typeof TABS)[number]) => (t.statuses ? orders.filter((o) => t.statuses!.includes(o.status)) : orders);
+  const shown = inTab(tab);
+  const waiting = inTab(TABS[1]).length;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <p className="text-xs uppercase tracking-[0.3em] text-emerald-700">Admin · Orders</p>
-        <h1 className="text-3xl font-semibold text-slate-900">Advance statuses</h1>
-        <p className="text-slate-600">Pick an order below and update its status instantly.</p>
-      </div>
+    <div className="space-y-8">
+      <PageIntro title="Orders">
+        {waiting === 0
+          ? "Every order is shipped, delivered, or cancelled."
+          : `${waiting} ${waiting === 1 ? "order needs" : "orders need"} confirming, packing, or shipping.`}
+      </PageIntro>
 
-      {ordersUnavailable ? (
-        <div role="alert" className="rounded-3xl border border-amber-200 bg-amber-50 p-5 text-amber-950 shadow-lg">
-          Orders could not be loaded. Please refresh and try again.
-        </div>
+      {error ? (
+        <Notice tone="error" title="Orders didn't load">
+          {error} Refresh the page to try again.
+        </Notice>
       ) : (
-        <AdminOrderList orders={orders} />
-      )}
+        <>
+          <nav aria-label="Filter orders" className="-mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0">
+            <ul className="flex w-max gap-2">
+              {TABS.map((t) => {
+                const active = t.key === tab.key;
+                return (
+                  <li key={t.key}>
+                    <Link
+                      href={t.key === "all" ? "/admin/orders" : `/admin/orders?status=${t.key}`}
+                      aria-current={active ? "page" : undefined}
+                      className={`flex h-9 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors ${
+                        active ? "border-graphite bg-graphite text-white" : "border-mist bg-paper text-graphite hover:border-graphite"
+                      }`}
+                    >
+                      {t.label}
+                      <span className={`type-compact tabular ${active ? "text-white/70" : "text-slate"}`}>{inTab(t).length}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
 
-      <div className="rounded-3xl border border-slate-200 bg-white p-5 text-sm text-slate-600 shadow-lg">
-        <p className="font-semibold text-slate-900">Status flow</p>
-        <p>pending → confirmed → processing → shipped → delivered (or cancelled)</p>
-      </div>
+          {shown.length > 0 ? (
+            <OrderList orders={shown} />
+          ) : (
+            <EmptyState
+              title={
+                orders.length === 0
+                  ? "No orders yet"
+                  : tab.statuses === NEEDS_ACTION
+                    ? "All caught up"
+                    : `No ${tab.label.toLowerCase()} orders`
+              }
+              action={
+                orders.length > 0 ? (
+                  <LinkButton href="/admin/orders" variant="secondary">
+                    Show all orders
+                  </LinkButton>
+                ) : undefined
+              }
+            >
+              {orders.length === 0
+                ? "Orders appear here as soon as a shopper checks out."
+                : tab.empty}
+            </EmptyState>
+          )}
+        </>
+      )}
     </div>
   );
 }

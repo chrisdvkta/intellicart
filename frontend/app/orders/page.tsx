@@ -1,78 +1,101 @@
-import Link from "next/link";
+import type { Metadata } from "next";
+import RetryButton from "@/components/ui/retry-button";
 import OrderCard from "@/components/orders/order-card";
-import { orderService } from "@/services/order-service";
+import { LinkButton } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Notice } from "@/components/ui/notice";
+import { PageIntro, PageShell } from "@/components/ui/page-intro";
 import { getSessionToken } from "@/lib/session";
+import type { Order } from "@/lib/types";
+import { orderService } from "@/services/order-service";
 
-const fetchOrders = async () => {
-  const token = await getSessionToken();
-  if (!token) return null;
+export const metadata: Metadata = { title: "Orders" };
+
+type Props = { searchParams: Promise<{ placed?: string | string[] }> };
+
+const newestFirst = (a: Order, b: Order) =>
+  (b.created_at ?? "").localeCompare(a.created_at ?? "") || b.id - a.id;
+
+const loadOrders = async (token: string): Promise<Order[] | null> => {
   try {
-    const orders = await orderService(token).getOrders();
-    return { orders };
+    return (await orderService(token).getOrders()).toSorted(newestFirst);
   } catch (error) {
     console.error("Could not load orders", error);
-    return { unavailable: true as const };
+    return null;
   }
 };
 
-export default async function OrdersPage() {
-  const data = await fetchOrders();
+export default async function OrdersPage({ searchParams }: Props) {
+  const token = await getSessionToken();
 
-  if (!data) {
+  if (!token) {
     return (
-      <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center text-slate-700 shadow-lg">
-        <h2 className="text-2xl font-semibold text-slate-900">Track your orders</h2>
-        <p className="mt-2">Sign in to see past and current deliveries.</p>
-        <div className="mt-4 flex flex-wrap justify-center gap-3">
-          <Link href="/auth/login?redirectTo=%2Forders" className="inline-flex min-h-11 items-center rounded-full bg-slate-900 px-4 text-white">
-            Sign in
-          </Link>
-          <Link href="/auth/register?redirectTo=%2Forders" className="inline-flex min-h-11 items-center rounded-full border border-slate-200 px-4 text-slate-900">
-            Create account
-          </Link>
-          <Link href="/" className="inline-flex min-h-11 items-center rounded-full border border-slate-200 px-4 text-slate-900">
-            Go shopping
-          </Link>
+      <PageShell className="pb-24">
+        <PageIntro title="Your orders" />
+        <div className="mt-10">
+          <EmptyState
+            title="Sign in to see your orders"
+            action={
+              <>
+                <LinkButton href="/auth/login?redirectTo=%2Forders">Sign in</LinkButton>
+                <LinkButton href="/auth/register?redirectTo=%2Forders" variant="secondary">
+                  Create account
+                </LinkButton>
+              </>
+            }
+          >
+            Track what you&apos;ve ordered and cancel anything that hasn&apos;t shipped yet.
+          </EmptyState>
         </div>
-      </div>
+      </PageShell>
     );
   }
 
-  if ("unavailable" in data) {
-    return (
-      <div role="alert" className="rounded-3xl border border-amber-200 bg-amber-50 p-8 text-center text-amber-950 shadow-lg">
-        <h1 className="text-2xl font-semibold">We couldn’t load your orders</h1>
-        <p className="mt-2 text-sm">Please try again in a moment. Your order history is unchanged.</p>
-        <Link href="/orders" className="mt-4 inline-flex min-h-11 items-center rounded-full bg-slate-900 px-4 text-white">
-          Try again
-        </Link>
-      </div>
-    );
-  }
+  const [orders, { placed }] = await Promise.all([loadOrders(token), searchParams]);
+  const placedId = Number(Array.isArray(placed) ? placed[0] : placed) || null;
+  const placedOrder = orders?.find((order) => order.id === placedId && order.status !== "cancelled");
+  const count = orders?.length ?? 0;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <p className="text-xs uppercase tracking-[0.3em] text-emerald-700">Orders</p>
-        <h1 className="text-3xl font-semibold text-slate-900">Status at a glance</h1>
-        <p className="text-slate-600">Follow your order journey from pending to delivered.</p>
-      </div>
+    <PageShell className="pb-24">
+      <PageIntro
+        title="Your orders"
+        actions={count > 0 ? <LinkButton href="/products" variant="secondary">Keep shopping</LinkButton> : undefined}
+      >
+        {count > 0 ? (
+          <>
+            <span className="tabular">{count}</span> {count === 1 ? "order" : "orders"}, newest first.
+          </>
+        ) : null}
+      </PageIntro>
 
-      {data.orders.length === 0 ? (
-        <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center text-slate-700 shadow-lg">
-          <h2 className="text-xl font-semibold text-slate-900">No orders yet</h2>
-          <p className="mt-2">Your orders will appear here once you check out.</p>
-          <Link href="/" className="mt-4 inline-flex min-h-11 items-center rounded-full bg-slate-900 px-4 text-white">
-            Browse products
-          </Link>
-        </div>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {data.orders.map((order) => (
-            <OrderCard key={order.id} order={order} />
-          ))}
-        </div>
-      )}
-    </div>
+      <div className="mt-10 space-y-6">
+        {placedOrder && (
+          <Notice tone="success" title={`Order #${placedOrder.id} placed`}>
+            {placedOrder.payment_method === "cash_on_delivery"
+              ? "Have the cash ready when it arrives. You can cancel it until it starts processing."
+              : "Thanks for your order. You'll see its progress here."}
+          </Notice>
+        )}
+
+        {orders === null ? (
+          <Notice tone="error" title="Your orders didn't load" action={<RetryButton />}>
+            The shop couldn&apos;t reach your order history just now.
+          </Notice>
+        ) : orders.length === 0 ? (
+          <EmptyState title="No orders yet" action={<LinkButton href="/products">Browse the catalog</LinkButton>}>
+            When you place an order, it shows up here with its delivery progress.
+          </EmptyState>
+        ) : (
+          <ul className="space-y-6">
+            {orders.map((order) => (
+              <li key={order.id}>
+                <OrderCard order={order} highlighted={order.id === placedId} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </PageShell>
   );
 }

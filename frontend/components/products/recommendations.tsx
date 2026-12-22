@@ -1,23 +1,26 @@
-import ProductCard from "./product-card";
 import type { Product } from "@/lib/types";
+import ProductCard from "./product-card";
 
-interface Props {
-  products: Product[];
-}
+type Props = { products: Product[]; title?: string; description?: string };
 
-export default function Recommendations({ products }: Props) {
+/** A row of recommended products. Renders nothing when there's nothing to recommend. */
+export default function Recommendations({
+  products,
+  title = "You might also like",
+  description = "Matched on materials, use and style from product descriptions.",
+}: Props) {
   if (!products.length) return null;
 
   return (
-    <section className="space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-semibold tracking-tight text-[#17231e]">Worth a closer look</h2>
-          <p className="mt-2 text-sm text-slate-600">Related finds selected from the catalog.</p>
-        </div>
+    <section aria-labelledby="recommendations-title" className="space-y-7">
+      <div className="flex flex-col gap-2 border-t border-mist pt-8 md:flex-row md:items-end md:justify-between md:gap-8">
+        <h2 id="recommendations-title" className="type-heading text-[clamp(1.6rem,3vw,2.25rem)]">
+          {title}
+        </h2>
+        {description && <p className="max-w-sm text-slate md:text-right">{description}</p>}
       </div>
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {products.map((product) => (
+      <div className="grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-6 lg:grid-cols-4">
+        {products.slice(0, 8).map((product) => (
           <ProductCard key={product.id} product={product} />
         ))}
       </div>

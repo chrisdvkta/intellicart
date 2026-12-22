@@ -1,25 +1,28 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 
 type ToastVariant = "default" | "success" | "error";
 type Toast = { id: number; message: string; variant: ToastVariant };
-
-type ToastContextValue = {
-  push: (message: string, variant?: ToastVariant) => void;
-};
+type ToastContextValue = { push: (message: string, variant?: ToastVariant) => void };
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
+const dot: Record<ToastVariant, string> = {
+  default: "bg-lilac",
+  success: "bg-[#5be39b]",
+  error: "bg-[#ff6b7f]",
+};
+
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const nextId = useRef(0);
 
   const push = useCallback((message: string, variant: ToastVariant = "default") => {
-    const id = Date.now() + Math.random();
-    setToasts((prev) => [...prev, { id, message, variant }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3500);
+    const id = ++nextId.current;
+    // Keep at most three on screen; the newest replaces the oldest.
+    setToasts((prev) => [...prev.slice(-2), { id, message, variant }]);
+    window.setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 4000);
   }, []);
 
   const value = useMemo(() => ({ push }), [push]);
@@ -28,22 +31,16 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     <ToastContext.Provider value={value}>
       {children}
       <div
-        role="status"
         aria-live="polite"
-        aria-label="Notifications"
-        className="fixed inset-x-4 top-36 z-[9999] flex w-auto max-w-sm flex-col gap-2 sm:left-auto sm:right-4 sm:top-20 sm:w-full"
+        className="pointer-events-none fixed inset-x-0 bottom-5 z-[200] flex flex-col items-center gap-2 px-4"
       >
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`rounded-2xl border px-4 py-3 text-sm shadow-lg ${
-              toast.variant === "success"
-                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                : toast.variant === "error"
-                  ? "border-red-200 bg-red-50 text-red-700"
-                  : "border-slate-200 bg-white text-slate-800"
-            }`}
+            role={toast.variant === "error" ? "alert" : "status"}
+            className="pointer-events-auto flex max-w-md animate-[toast-in_320ms_var(--ease-out-soft)] items-center gap-3 rounded-full bg-graphite py-3 pl-4 pr-5 text-sm font-medium text-white shadow-[0_12px_32px_-12px_rgb(35_37_45/0.6)]"
           >
+            <span aria-hidden className={`size-2 shrink-0 rounded-full ${dot[toast.variant]}`} />
             {toast.message}
           </div>
         ))}
@@ -54,8 +51,6 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
 export const useToast = () => {
   const ctx = useContext(ToastContext);
-  if (!ctx) {
-    throw new Error("useToast must be used inside ToastProvider");
-  }
+  if (!ctx) throw new Error("useToast must be used inside ToastProvider");
   return ctx;
 };
