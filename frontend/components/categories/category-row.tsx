@@ -14,7 +14,7 @@ export default function CategoryRow({ categories }: Props) {
       {categories.map((category) => (
         <Link
           key={category.id}
-          href={`/?category=${category.id}#catalog`}
+          href={`/?category=${category.id}`}
           className="inline-flex min-h-10 items-center rounded-lg border border-[#d6dfd9] bg-[#f8faf8] px-3 text-sm font-medium text-slate-700 transition-colors hover:border-[#205a43] hover:text-[#205a43]"
         >
           {category.name}

@@ -13,7 +13,7 @@ export default function Hero() {
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
-              href="#catalog"
+              href="/"
               className="inline-flex min-h-12 items-center rounded-lg bg-[#205a43] px-5 font-semibold text-white transition-colors hover:bg-[#174533]"
             >
               Browse products

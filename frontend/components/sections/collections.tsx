@@ -20,7 +20,7 @@ export default function Collections({ categories }: Props) {
         {categories.slice(0, 6).map((category) => (
           <Link
             key={category.id}
-            href={`/?category=${category.id}#catalog`}
+            href={`/?category=${category.id}`}
             className="group relative flex min-h-44 items-end overflow-hidden rounded-xl border border-[#e0e7e2] bg-[#e8eee8] p-5 transition-colors hover:border-[#bccdc1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#205a43]"
           >
             {category.image_url && (

@@ -66,7 +66,7 @@ export default async function ProductDetailPage({
           <Link href={`/products/${productId}`} className="inline-flex min-h-11 items-center rounded-full bg-slate-900 px-4 text-white">
             Try again
           </Link>
-          <Link href="/#catalog" className="inline-flex min-h-11 items-center rounded-full border border-slate-300 px-4 text-slate-900">
+          <Link href="/" className="inline-flex min-h-11 items-center rounded-full border border-slate-300 px-4 text-slate-900">
             Browse catalog
           </Link>
         </div>

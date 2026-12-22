@@ -7,7 +7,7 @@ export default function Footer() {
         <span className="font-medium text-slate-700">IntelliCart</span>
         <span>Discover products. Shop with confidence.</span>
         <div className="flex flex-wrap gap-4">
-          <Link href="/#catalog" className="inline-flex min-h-11 items-center hover:text-[#205a43]">
+          <Link href="/" className="inline-flex min-h-11 items-center hover:text-[#205a43]">
             Browse catalog
           </Link>
           <Link href="/cart" className="inline-flex min-h-11 items-center hover:text-[#205a43]">

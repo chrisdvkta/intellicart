@@ -76,7 +76,6 @@ class AuthService:
 
     async def login(self, email: str, password: str, session: AsyncSession):
         user = await self.get_user_by_email(email, session)
-        print(user)
         if not user or not verify_hash(user.password, password):
             return None
         return create_access_token({"user": {"email": user.email, "admin": user.admin}})

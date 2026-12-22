@@ -18,7 +18,7 @@ export default async function NavBar() {
           </Link>
 
           <nav aria-label="Primary" className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex">
-            <Link href="/#catalog" className="rounded px-1 py-2 transition-colors hover:text-[#205a43]">
+            <Link href="/" className="rounded px-1 py-2 transition-colors hover:text-[#205a43]">
               Catalog
             </Link>
             <Link href="/cart" className="rounded px-1 py-2 transition-colors hover:text-[#205a43]">
@@ -70,7 +70,7 @@ export default async function NavBar() {
           aria-label="Mobile primary"
           className="mt-3 flex items-center justify-around border-t border-slate-100 pt-2 text-sm font-medium text-slate-600 md:hidden"
         >
-          <Link href="/#catalog" className="inline-flex min-h-11 items-center rounded px-3 transition-colors hover:text-[#205a43]">
+          <Link href="/" className="inline-flex min-h-11 items-center rounded px-3 transition-colors hover:text-[#205a43]">
             Catalog
           </Link>
           <Link href="/cart" className="inline-flex min-h-11 items-center rounded px-3 transition-colors hover:text-[#205a43]">

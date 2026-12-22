@@ -71,7 +71,7 @@ export default async function CartPage() {
           <Link href="/auth/register?redirectTo=%2Fcart" className="inline-flex min-h-11 items-center rounded-full border border-slate-200 px-4 text-slate-900">
             Create account
           </Link>
-          <Link href="/#catalog" className="inline-flex min-h-11 items-center rounded-full border border-slate-200 px-4 text-slate-900">
+          <Link href="/" className="inline-flex min-h-11 items-center rounded-full border border-slate-200 px-4 text-slate-900">
             Explore products
           </Link>
         </div>
@@ -112,7 +112,7 @@ export default async function CartPage() {
         <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center text-slate-700 shadow-lg">
           <h2 className="text-xl font-semibold text-slate-900">Your cart is empty</h2>
           <p className="mt-2">Explore the catalog and add something you love.</p>
-          <Link href="/#catalog" className="mt-4 inline-flex min-h-11 items-center rounded-full bg-slate-900 px-4 text-white">
+          <Link href="/" className="mt-4 inline-flex min-h-11 items-center rounded-full bg-slate-900 px-4 text-white">
             Browse products
           </Link>
         </div>
