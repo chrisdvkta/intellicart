@@ -52,6 +52,29 @@ npm run dev
 
 Open `http://localhost:3000`.
 
+## Deploy on Vercel
+
+Import the repository as one Vercel project. The root `vercel.json` configures
+the `frontend` and `backend` services. The frontend is public; `/api/*` requests
+are handled by its API proxy and forwarded to the internal backend through the
+`INTELLICART_BACKEND_URL` service binding. Do not set that binding variable
+manually.
+
+Configure these variables for the backend service in Vercel:
+
+- `DATABASE_URL` (PostgreSQL URL)
+- `SECRET_KEY` (at least 32 characters)
+- `CORS_ORIGINS` (the deployed site origin)
+- `ENVIRONMENT=production`
+
+Use `.env.vercel.example` as a template; fill the values in Vercel's
+environment settings, not in a committed `.env` file. `INTELLICART_BACKEND_URL`
+is supplied by the service binding and must not be configured manually.
+
+Set optional Google OAuth and Stripe variables only when those integrations
+are configured. For local development, copy `frontend/.env.example` to
+`frontend/.env.local`; it points the frontend directly to the local API.
+
 ## Configuration
 
 Copy the environment templates and replace placeholder values. Never commit real credentials.

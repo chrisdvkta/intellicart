@@ -1,5 +1,5 @@
 export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/v1";
+  process.env.NEXT_PUBLIC_API_URL ?? "/api/v1";
 
 export const APP_NAME = "IntelliCart";
 export const STRIPE_PUBLISHABLE_KEY =
