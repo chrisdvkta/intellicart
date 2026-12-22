@@ -5,7 +5,7 @@
 ### CREATE ORDER FROM CART
 ### =============================================================================
 
-POST http://localhost:8000/v1/orders/from-cart?cart_id=1
+POST http://localhost:8000/v1/orders/from-cart
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyQGV4YW1wbGUuY29tIiwiZXhwIjoxNzYyNDQ2NDAwfQ.user_signature
 Content-Type: application/json
 

@@ -2,7 +2,9 @@ from datetime import datetime
 from enum import Enum
 from typing import List
 
-from sqlmodel import Field, Relationship, SQLModel
+from sqlmodel import Field, SQLModel
+
+from app.models.payment import PaymentMethod
 
 
 class OrderStatus(str, Enum):
@@ -24,7 +26,6 @@ class Order(SQLModel, table=True):
     payment_method: str
     created_at: datetime = Field(default_factory=datetime.now)
     updated_at: datetime = Field(default_factory=datetime.now)
-    # items: List["OrderItem"] = Relationship(back_populates="order")
 
 
 class OrderItem(SQLModel, table=True):
@@ -35,21 +36,24 @@ class OrderItem(SQLModel, table=True):
     quantity: int = Field(gt=0)
     price_at_time: float
     created_at: datetime = Field(default_factory=datetime.now)
-    # order: Order = Relationship(back_populates="items")
 
 
 class OrderCreate(SQLModel):
     shipping_address: str = Field(min_length=5, max_length=500)
-    payment_method: str = Field(min_length=1, max_length=50)
+    payment_method: PaymentMethod = PaymentMethod.CASH_ON_DELIVERY
 
 
-class OrderItemCreate(SQLModel):
+class OrderItemRead(SQLModel):
+    id: int
     product_id: int
-    quantity: int = Field(default=1, gt=0)
+    quantity: int
+    price_at_time: float
+    product_name: str | None = None
+    image_url: str | None = None
 
 
-class OrderResponse(SQLModel):
-    """Response model that includes order items"""
+class OrderRead(SQLModel):
+    """An order together with its line items."""
 
     id: int
     user_id: int
@@ -59,4 +63,4 @@ class OrderResponse(SQLModel):
     payment_method: str
     created_at: datetime
     updated_at: datetime
-    items: List["OrderItem"] = []
+    items: List[OrderItemRead] = []

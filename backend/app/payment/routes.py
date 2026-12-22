@@ -1,8 +1,7 @@
-from typing import Dict
-from fastapi import APIRouter, Body, Depends, HTTPException, Request
+from fastapi import APIRouter, Body, HTTPException, Request
 import stripe
 
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import admin_user_data, current_user_data
 from app.config import Config
 from app.payment.service import PaymentService
 from app.db.main import sessionInstance
@@ -21,8 +20,8 @@ payment_service = PaymentService(stripe_api_key=STRIPE_SECRET_KEY)
 async def create_payment(
     order_id: int,
     session: sessionInstance,
+    user: current_user_data,
     payment_method: PaymentMethod = Body(default=PaymentMethod.CASH_ON_DELIVERY, embed=True),
-    user: Dict = Depends(get_current_user),
 ):
     """Create a payment intent for an order"""
 
@@ -46,7 +45,7 @@ async def create_payment(
 
 @payment_router.get("/payments/order/{order_id}")
 async def get_payment_by_order(
-    order_id: int, session: sessionInstance, user: Dict = Depends(get_current_user)
+    order_id: int, session: sessionInstance, user: current_user_data
 ):
     """Get payment details for an order"""
     payment = await payment_service.get_payment_by_order(
@@ -65,7 +64,7 @@ async def stripe_webhook(request: Request, session: sessionInstance):
 
     if not STRIPE_WEBHOOK_SECRET:
         raise HTTPException(
-            status_code=500, detail="Stripe webhook secret not configured"
+            status_code=503, detail="Stripe webhook secret not configured"
         )
 
     payload = await request.body()
@@ -125,12 +124,9 @@ async def stripe_webhook(request: Request, session: sessionInstance):
 async def refund_payment(
     payment_id: int,
     session: sessionInstance,
-    user: Dict = Depends(get_current_user),
+    _: admin_user_data,
 ):
     """Refund a payment (Admin only)"""
-
-    if not getattr(user, "admin", False):
-        raise HTTPException(status_code=403, detail="Admin access required")
 
     payment = await payment_service.refund_payment(
         payment_id=payment_id, session=session

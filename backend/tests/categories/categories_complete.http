@@ -40,7 +40,7 @@ Content-Type: application/json
 ### GET SPECIFIC CATEGORY
 ### =============================================================================
 
-GET http://localhost:8000/v1/category/1
+GET http://localhost:8000/v1/categories/1
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbkBleGFtcGxlLmNvbSIsImV4cCI6MTc2MjQ0NjQwMH0.test_signature
 
 ### =============================================================================

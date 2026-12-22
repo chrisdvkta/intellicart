@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List, Optional
 from sqlmodel import func, select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -51,7 +51,7 @@ class RecommendationService:
             self.vectorizer = None
             self.tfidf_matrix = None
             self.product_ids = []
-            self.last_built_at = datetime.utcnow()
+            self.last_built_at = datetime.now(timezone.utc)
             self.catalog_signature = (0, None)
             return
         vectorizer = TfidfVectorizer(stop_words="english", max_features=5000)
@@ -59,7 +59,7 @@ class RecommendationService:
         self.vectorizer = vectorizer
         self.tfidf_matrix = tfidf_matrix
         self.product_ids = [p.id for p in products]
-        self.last_built_at = datetime.utcnow()
+        self.last_built_at = datetime.now(timezone.utc)
         self.catalog_signature = await self._get_catalog_signature(session)
 
     async def ensure_index(self, session: AsyncSession) -> None:
@@ -137,7 +137,7 @@ class RecommendationService:
     ) -> List[Product]:
         stmt = select(Product).where(Product.id.in_(ids))
         result = await session.execute(stmt)
-        products = result.scalars().all()
+        products = list(result.scalars().all())
         # Preserve similarity order
         order = {pid: idx for idx, pid in enumerate(ids)}
         products.sort(key=lambda p: order.get(p.id, len(ids)))
